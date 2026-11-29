@@ -89,7 +89,7 @@ h2{font-size:21px;margin:26px 0 10px;font-weight:700}
 .phr .play svg{width:22px;height:22px}
 .note{padding-left:14px;border-left:3px solid var(--ind);margin:10px 0;font-size:15px}
 .tabs{display:flex;gap:6px;background:var(--card);padding:5px;border-radius:14px;margin:10px 0}
-.tabs button{flex:1;min-height:42px;border-radius:10px;font-weight:700;color:var(--mute)}
+.tabs button{flex:1;min-height:42px;border-radius:10px;font-weight:700;color:var(--mute);white-space:nowrap;font-size:clamp(13px,3.8vw,16px);padding:0 4px}
 .tabs button.on{background:var(--bg);color:var(--ink);box-shadow:var(--sh)}
 .kgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
 .kgrid button{aspect-ratio:1;border-radius:12px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:clamp(22px,7vw,32px);line-height:1;font-weight:800}
@@ -215,6 +215,10 @@ textarea.inp{min-height:110px;font-size:14px;font-family:ui-monospace,monospace}
 .bd b{font-size:14px;line-height:1.2}
 .bd small{font-size:12px;color:var(--mute);line-height:1.3}
 .seals{display:flex;gap:6px}.seals .seal{width:34px;height:34px;font-size:14px;border-width:2px;border-radius:8px}
+.vbox{display:flex;flex-direction:column;align-items:center;gap:4px;margin:6px 0 8px}
+.vbox .mic{margin:6px auto 4px}
+.mic.spk{background:var(--fill2);color:var(--onfill2)}
+.vst{text-align:center;font-size:15px;color:var(--mute);min-height:22px;max-width:28em}
 .search{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--line);padding:8px 12px;background:var(--bg);font-size:16px}
 @media (max-width:380px){.hero{grid-template-columns:1fr;justify-items:center}.stats{width:100%}}
 </style>
@@ -491,7 +495,25 @@ back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2
 let jaVoice=null;const hasTTS='speechSynthesis' in window;
 function pickVoice(){try{const v=speechSynthesis.getVoices();jaVoice=v.find(x=>/ja[-_]JP/i.test(x.lang)&&/(Kyoko|O-ren|Otoya|Google|Hattori)/i.test(x.name))||v.find(x=>/^ja/i.test(x.lang))||null}catch(e){}}
 if(hasTTS){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}
-function say(t,slow,queue){if(!hasTTS||!t)return;try{if(!queue)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(clean(t));u.lang='ja-JP';if(jaVoice)u.voice=jaVoice;u.rate=(slow?0.62:1)*S.set.rate;speechSynthesis.speak(u)}catch(e){}}
+let sayT=null;
+function say(t,slow,queue){if(!hasTTS||!t)return;try{const ss=speechSynthesis;if(!jaVoice)pickVoice();
+ const mk=useV=>{const u=new SpeechSynthesisUtterance(clean(t));u.lang='ja-JP';if(useV&&jaVoice)u.voice=jaVoice;u.rate=(slow?0.62:1)*S.set.rate;u.volume=1;
+  u.onerror=e=>{const er=e&&e.error||'';if(er==='interrupted'||er==='canceled')return;if(useV&&jaVoice){try{ss.speak(mk(false))}catch(_){}}else if(er==='not-allowed')toast('Tap Play to hear the audio.');else toast('Audio couldn\'t play ('+er+'). Check that a Japanese voice is installed — see Settings.')};return u};
+ const go=()=>{try{if(ss.paused)ss.resume();ss.speak(mk(true))}catch(_){}};
+ if(!queue&&(ss.speaking||ss.pending)){ss.cancel();clearTimeout(sayT);sayT=setTimeout(go,90)}else go()}catch(e){}}
+function speakP(t,o){o=o||{};return new Promise(res=>{if(!hasTTS||!t){res();return}let done=false;const fin=()=>{if(!done){done=true;res()}};
+ try{const ss=speechSynthesis,en=o.lang==='en';ss.cancel();setTimeout(()=>{try{const u=new SpeechSynthesisUtterance(en?t:clean(t));
+  if(en){u.lang='en-US';const ev=ss.getVoices().find(v=>/^en[-_]US/i.test(v.lang))||ss.getVoices().find(v=>/^en/i.test(v.lang));if(ev)u.voice=ev}
+  else{u.lang='ja-JP';if(!jaVoice)pickVoice();if(jaVoice)u.voice=jaVoice}
+  u.rate=(o.slow?0.62:1)*(en?1:S.set.rate);u.onend=fin;u.onerror=fin;if(ss.paused)ss.resume();ss.speak(u);
+  setTimeout(fin,1800+t.length*(en?90:260)*(o.slow?1.7:1))}catch(e){fin()}},70)}catch(e){fin()}})}
+let VREC=null;
+function listenP(){return new Promise(res=>{VREC=hear(a=>res({ok:true,alts:a}),e=>res({ok:false,err:e}));if(!VREC&&!SRc)res({ok:false,err:'unsupported'})})}
+function stopVoice(){VGEN++;if(VREC){try{VREC.abort()}catch(e){}VREC=null}if(hasTTS)try{speechSynthesis.cancel()}catch(e){}}
+let VGEN=0;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const micDead=e=>/not-allowed|service-not-allowed|blocked|unsupported|audio-capture/.test(e);
+function voiceCheck(){if(!hasTTS){toast('This browser has no speech support. Try Safari (iPhone) or Chrome (Android).');return false}
+ try{const v=speechSynthesis.getVoices();if(v.length&&!v.some(x=>/^ja/i.test(x.lang))){toast('No Japanese voice on this device — see Settings → Japanese voice.');return false}}catch(e){}return true}
 
 /* ---- speech in ---- */
 const SRc=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -554,6 +576,8 @@ function quizSteps(units,n){const pool=[];units.forEach(u=>u.items.forEach(it=>p
 function startUnitQuiz(uid){const u=UNITS.find(x=>x.id===uid);play(quizSteps([u],12),null,'quiz',{key:'u:'+uid,title:'Unit quiz · '+u.t})}
 function startLevelQuiz(lv){const L=lvOf(lv);play(quizSteps(UNITS.filter(u=>u.lv===lv),20),null,'quiz',{key:'l:'+lv,title:L.t+' level quiz'})}
 function startTest(){const st=[];LV.forEach(l=>quizSteps(UNITS.filter(u=>u.lv===l.id),10).forEach(x=>{x.lv=l.id;st.push(x)}));play(st,null,'test',{title:'Proficiency test'})}
+function audioSteps(items){return items.map(x=>x.card?{k:'aud',it:ITEMS[x.card.id],card:x.card}:{k:'aud',it:x})}
+function startAudio(items,title){if(!items.length){toast('Learn a few phrases first — then practice them by voice.');return}play(audioSteps(items),null);P.audTitle=title}
 function lessonDone(P){P.steps.slice(0,P.i).forEach(s=>{if(s.k==='intro'){S.seen[s.it.id]=1;ensureCards(s.it,P.wrong.has(s.it.id))}});save()}
 function startDaily(){const due=dueCards().slice(0,20).map(cardStep).filter(Boolean);const nn=nextNew();const ls=nn?lessonSteps(nn.items,nn.sents):[];
  const h=Math.ceil(due.length/2);const steps=[...due.slice(0,h),...ls,...due.slice(h)];
@@ -591,6 +615,8 @@ function rs(){const st=P.steps[P.i];P.done=false;st.sel=[];
   h=buildHTML(st);ft=`<button class="cta" data-act="check">Check</button>`}
  else if(st.k==='speak'){const x=st.x;h=`<div class="lbl">Shadow it — listen, then say it aloud</div><div class="mid">${esc(x.jp)}</div>${roLine(x.ro)}<div class="en" style="font-size:17px">${esc(x.en)}</div>${sayBtns(x.jp)}<button class="mic" data-act="mic" aria-label="Speak">${IC.mic}</button><div class="heard" id="heard">Tap the mic and speak</div>`;
   ft=`<button class="cta ghost" data-act="self">I said it out loud ✓</button>`;setTimeout(()=>say(x.jp),250)}
+ else if(st.k==='aud'){h=`<div class="lbl">Voice practice · answer out loud in Japanese</div><div class="mid">${esc(it.en)}</div><div id="audans"></div><div class="vbox"><button class="mic" id="audmic" data-act="audgo" aria-label="Start">${IC.mic}</button><div class="vst" id="audst">${P.audStarted?'':'Tap the mic to start. After that it runs hands-free — just listen and talk.'}</div></div>`;
+  ft=`<button class="cta ghost" data-act="audskip">Skip</button>`;if(P.audStarted)setTimeout(()=>audTurn(),250)}
  else if(st.k==='flash'){const c=st.c;
   h=c.d==='r'?`<div class="lbl">Recall the meaning</div><div class="big min">${esc(it.jp)}</div>${roLine(it.ro)}`:`<div class="lbl">Say it in Japanese — out loud — before revealing</div><div class="mid">${esc(it.en)}</div>`;
   h+=`<div id="back"></div>`;ft=`<button class="cta alt" data-act="reveal">Show answer</button>`;if(c.d==='r')setTimeout(()=>say(it.jp),200)}
@@ -603,13 +629,25 @@ function buildHTML(st){const s=st.s;return `<div class="lbl">Build the sentence<
 const tileHTML=(t,act,i,used)=>`<button class="tile${used?' used':''}" data-act="${act}" data-i="${i}">${esc(t.jp)}${S.set.romaji?`<small>${esc(t.ro)}</small>`:''}</button>`;
 
 const PRAISE=['正解！ Correct','いいね！ Nice','その通り！ Exactly','すごい！ Great','完璧！ Perfect'];
+async function audTurn(){const st=P&&P.steps[P.i];if(!st||st.k!=='aud'||P.done)return;const g=++VGEN,me=P.i,alive=()=>g===VGEN&&P&&P.i===me&&!P.done;
+ const it=st.it,mic=$('#audmic'),stx=$('#audst'),set=(m,c)=>{if(mic){mic.className='mic'+(c?' '+c:'')}if(stx)stx.textContent=m};
+ const judge=alts=>Math.max(...alts.map(a=>Math.max(ratio(sn(a),sn(clean(it.jp))),ratio(sn(a),sn(clean(it.kana))),ratio(nk(a),nk(it.ro)))));
+ const reveal=()=>{const a=$('#audans');if(a)a.innerHTML=`<div class="big min" style="font-size:44px">${esc(it.jp)}</div>${roLine(it.ro)}`};
+ set('Speaking…','spk');await speakP('How do you say: '+it.en.replace(/[~〜]/g,'something'),{lang:'en'});if(!alive())return;
+ for(let tries=0;tries<2;tries++){set('Listening… say it in Japanese','live');let r=await listenP();if(!alive())return;
+  if(!r.ok&&!micDead(r.err)){set('Didn\'t catch that — once more','live');r=await listenP();if(!alive())return}
+  if(!r.ok){set(micMsg(r.err),'');if(micDead(r.err)){reveal();await speakP(it.jp);if(alive())finish(false,'','');}return}
+  const sc=judge(r.alts);if(sc>=0.6){reveal();set('Heard: '+r.alts[0],'spk');await speakP(sc>=0.9?'正解！':'いいですね。');if(!alive())return;await speakP(it.jp);if(!alive())return;finish(true,'',Math.round(sc*100)+'% match');setTimeout(()=>{if(P&&P.i===me&&P.done)next()},900);return}
+  set('Heard: '+r.alts[0]+' — listen','spk');reveal();await speakP(tries?'Listen once more.':'Not quite. Listen.',{lang:'en'});if(!alive())return;await speakP(it.jp,{slow:true});if(!alive())return;
+  if(!tries){await speakP('Now you.',{lang:'en'});if(!alive())return}}
+ await speakP(it.jp);if(!alive())return;finish(false,'','');setTimeout(()=>{if(P&&P.i===me&&P.done)next()},1100)}
 function finish(ok,ansHTML,extra){const st=P.steps[P.i];P.done=true;P.tot++;
  st.res=ok;if(ok){P.ok++;P.xp+=10}else{if(st.it)P.wrong.add(st.it.id);if(!st.retry&&P.mode==='lesson'){const cp=Object.assign({},st,{retry:true,opts:null,tiles:null});P.steps.splice(Math.min(P.i+3,P.steps.length),0,cp)}}
  if(st.card&&!st.retry)rate(st.card,ok?2:0);
  if(st.k==='kq'){const k=S.kana[st.c]||(S.kana[st.c]={r:0,w:0});ok?k.r++:k.w++}
  save();
  $('#pfoot').innerHTML=`<div class="fb ${ok?'good':'bad'}"><b>${ok?PRAISE[Math.floor(Math.random()*PRAISE.length)]:P.mode==='lesson'?'Not quite — it comes back in a moment':'Not quite'}</b>${ansHTML?`<div class="ans">${ansHTML}</div>`:''}${extra?`<div>${extra}</div>`:''}</div><button class="cta${ok?'':' alt'}" data-act="next">Continue</button>`}
-function next(){if(P&&!P.finished&&P.steps[P.i]&&P.steps[P.i].k==='intro')P.xp+=2;if(REC){try{REC.abort()}catch(e){}REC=null}P.i++;if(P.i>=P.steps.length)summary();else rs()}
+function next(){stopVoice();if(P&&!P.finished&&P.steps[P.i]&&P.steps[P.i].k==='intro')P.xp+=2;if(REC){try{REC.abort()}catch(e){}REC=null}P.i++;if(P.i>=P.steps.length)summary();else rs()}
 function lvBars(sc){return LV.map(l=>`<div class="lvr"><span>${l.t} <small class="muted">${l.jlpt}</small></span><b>${sc[l.id]}%</b><div class="bar" style="grid-column:1/-1"><i style="width:${sc[l.id]}%;background:${sc[l.id]>=70?'var(--ok)':'var(--red)'}"></i></div></div>`).join('')}
 function summary(){$('#pbar').style.width='100%';const acc=P.tot?Math.round(P.ok/P.tot*100):100;
  if(P.mode==='quiz'){P.finished=true;const pass=acc>=80,q=S.quiz[P.meta.key]||{best:0};S.quiz[P.meta.key]={best:Math.max(q.best,acc),last:acc,n:(q.n||0)+1};if(pass)P.xp+=25;save();
@@ -623,7 +661,7 @@ function summary(){$('#pbar').style.width='100%';const acc=P.tot?Math.round(P.ok
   $('#pfoot').innerHTML=`<button class="cta" data-act="setlvl" data-v="${rec}">Set my level to ${lvOf(rec).t}</button>${placed?`<button class="cta ghost" data-act="skiplv" data-v="${placed}">Add cleared levels to my reviews</button>`:''}<button class="cta ghost" data-act="quit">Done</button>`;return}
  $('#pbody').innerHTML=`<div style="text-align:center;padding-top:30px"><div class="seal done min" style="width:110px;height:110px;font-size:52px;margin:0 auto 20px;border-radius:22px">済</div><h1>お疲れ様でした</h1><p class="ro">otsukaresama deshita — good work</p><div class="hero" style="grid-template-columns:1fr 1fr 1fr;margin-top:24px;text-align:center"><div><b style="font-size:28px">${acc}%</b><div class="muted">accuracy</div></div><div><b style="font-size:28px">+${P.xp}</b><div class="muted">XP</div></div><div><b style="font-size:28px">${P.wrong.size}</b><div class="muted">to drill</div></div></div><p class="tip" style="text-align:left">Missed items are scheduled to return in 10 minutes and again tomorrow. Sleep consolidates today's work — come back for your reviews.</p></div>`;
  $('#pfoot').innerHTML=`<button class="cta" data-act="quit">Done</button>`;P.finished=true}
-function quit(){if(!P)return;if(REC){try{REC.abort()}catch(e){}REC=null}const p=P;P=null;if(hasTTS)try{speechSynthesis.cancel()}catch(e){}
+function quit(){if(!P)return;stopVoice();if(REC){try{REC.abort()}catch(e){}REC=null}const p=P;P=null;if(hasTTS)try{speechSynthesis.cancel()}catch(e){}
  if(p.onDone)p.onDone(p);$('#player').classList.remove('on');document.body.classList.remove('lock');addXP(p.xp);checkBadges(false);save();render();setTimeout(showCeleb,450)}
 
 /* ================= KANA ================= */
@@ -650,6 +688,7 @@ V.home=()=>{const t=dk(Date.now()),xp=S.hist[t]||0,g=S.set.goal,pct=Math.min(1,x
  <button class="cta" data-act="daily">Start today's session</button><p class="sub">${due?Math.min(due,20)+' reviews':'No reviews due'}${nn?' + '+nn.items.length+' new from “'+esc(nn.u.t)+'”':''} · about 10 minutes</p>
  <button class="link" data-act="awards"><span class="seal min${S.hist[t]?' done':''}" style="${String(st).length>2?'font-size:18px':''}">${st}</span><span style="flex:1"><b>${st?st+'-day streak':'Start a streak today'}</b><small>${S.hist[t]?'Today done ✓':st?'Study today to keep it alive':'Any session counts'}${nextMile(st)?' · '+(nextMile(st)-st)+' day'+(nextMile(st)-st===1?'':'s')+' to the '+nextMile(st)+'-day badge':''}</small><small>${Object.keys(S.badges||{}).length} of ${BADGES.length} badges earned</small></span><span class="seals">${BADGES.filter(b=>S.badges&&S.badges[b.id]).sort((a,b)=>S.badges[b.id]-S.badges[a.id]).slice(0,2).map(b=>`<span class="seal min done" style="${b.k.length>1?'font-size:13px;letter-spacing:-1px':''}">${esc(b.k)}</span>`).join('')}</span></button>
  ${nn?`<button class="link" data-act="unit" data-u="${nn.u.id}"><span class="seal min">${UNITS.filter(x=>x.lv===nn.u.lv).indexOf(nn.u)+1}</span><span style="flex:1"><b>${esc(nn.u.t)}</b><small>${lvOf(nn.u.lv).t} · ${esc(nn.u.jt)} · ${nn.u.items.filter(i=>S.seen[i.id]).length}/${nn.u.items.length} learned</small><div class="bar"><i style="width:${nn.u.items.filter(i=>S.seen[i.id]).length/nn.u.items.length*100}%"></i></div></span></button>`:''}
+ <button class="link" data-act="audrev"><span class="seal min">声</span><span><b>Voice practice</b><small>Hands-free: hear the English, answer out loud in Japanese.</small></span></button>
  <button class="link" data-act="conv" data-id="${conv.id}"><span class="seal min">話</span><span><b>Conversation: ${esc(conv.t)}</b><small>${esc(conv.goal)}</small></span></button>
  ${S.prof.length?'':`<button class="link" data-act="ptest"><span class="seal min">試</span><span><b>Already know some Japanese?</b><small>Take the 30-question proficiency test to find your level.</small></span></button>`}
  <button class="link" data-act="go" data-v="kana"><span class="seal min">あ</span><span style="flex:1"><b>Kana</b><small>${kh}/46 hiragana mastered</small><div class="bar"><i style="width:${kh/46*100}%;background:var(--ind)"></i></div></span></button>
@@ -677,20 +716,21 @@ V.unit=()=>{const u=UNITS.find(x=>x.id===curUnit);const left=u.items.filter(x=>!
  const uq=S.quiz['u:'+u.id];return `<div class="cvhead"><button class="ib" data-act="go" data-v="learn" aria-label="Back">${IC.back}</button><div><small>${lvOf(u.lv).t} · Unit ${UNITS.filter(x=>x.lv===u.lv).indexOf(u)+1}</small><b>${esc(u.t)}</b></div></div>
  <h1 class="min" style="margin-top:10px">${esc(u.jt)}</h1><p>${esc(u.g)}</p>
  <button class="cta" data-act="lesson" data-u="${u.id}" ${left?'':'disabled'}>${left?`Learn ${Math.min(left,S.set.newPer)} new`:'All learned'}</button>
- <div class="row"><button class="pill" data-act="sdrill" data-u="${u.id}">Sentence drill</button><button class="pill red" data-act="shadow" data-u="${u.id}">Shadowing</button><button class="pill" data-act="uquiz" data-u="${u.id}">Unit quiz${uq?' · '+uq.best+'%':''}</button>${left?'':`<button class="pill" data-act="relearn" data-u="${u.id}">Re-drill all</button>`}</div>
+ <div class="row"><button class="pill" data-act="sdrill" data-u="${u.id}">Sentence drill</button><button class="pill red" data-act="shadow" data-u="${u.id}">Shadowing</button><button class="pill" data-act="uquiz" data-u="${u.id}">Unit quiz${uq?' · '+uq.best+'%':''}</button><button class="pill on" data-act="audunit" data-u="${u.id}">${IC.mic}Voice practice</button>${left?'':`<button class="pill" data-act="relearn" data-u="${u.id}">Re-drill all</button>`}</div>
  <h2>Phrases</h2>${u.items.map(it=>`<button class="phr" data-act="say" data-t="${esc(it.jp)}"><span class="dot${S.seen[it.id]?' s':''}"></span><span><span class="jp">${esc(it.jp)}</span>${it.kana!==it.jp?` <small style="display:inline">${esc(it.kana)}</small>`:''}<small>${S.set.romaji?esc(clean(it.ro))+' · ':''}<span class="en">${esc(it.en)}</span></small></span><span class="play">${IC.play}</span></button>`).join('')}
  <h2>How it works</h2>${u.n.map(x=>`<p class="note">${esc(x)}</p>`).join('')}
  <h2>Example sentences</h2>${u.sents.map(s=>{const x=sx(s);return `<button class="phr" data-act="say" data-t="${esc(x.jp)}"><span><span class="jp" style="font-size:18px">${esc(x.jp)}</span><small>${S.set.romaji?esc(x.ro)+' · ':''}${esc(x.en)}</small></span><span class="play">${IC.play}</span></button>`}).join('')}`};
 V.talk=()=>`<header class="top"><div><small>${SC.length} scenarios</small><h1>Talk</h1></div></header>
  <p class="muted" style="margin-top:0">Simulated real situations. Native lines are spoken aloud; tap any bubble to see the English. You play アレックス (Alex).</p>
- <div class="tabs"><button class="${S.set.cmode==='guided'?'on':''}" data-act="cmode" data-v="guided">Guided</button><button class="${S.set.cmode==='challenge'?'on':''}" data-act="cmode" data-v="challenge">Challenge</button></div>
- <p class="sub" style="text-align:left">${S.set.cmode==='guided'?'Choose the right Japanese reply. Wrong answers teach you why.':'You see what you want to say in English — produce it in Japanese by speaking or typing. This is the real test.'}</p>
+ <div class="tabs"><button class="${S.set.cmode==='guided'?'on':''}" data-act="cmode" data-v="guided">Guided</button><button class="${S.set.cmode==='challenge'?'on':''}" data-act="cmode" data-v="challenge">Challenge</button><button class="${S.set.cmode==='voice'?'on':''}" data-act="cmode" data-v="voice">Voice practice</button></div>
+ <p class="sub" style="text-align:left">${S.set.cmode==='guided'?'Choose the right Japanese reply. Wrong answers teach you why.':S.set.cmode==='voice'?'Hands-free: they speak, you answer out loud, and they reply. Miss it and they\'ll ask you to repeat, then model the line for you.':'You see what you want to say in English — produce it in Japanese by speaking or typing. This is the real test.'}</p>
  ${LV.map(l=>`<h2>${l.t} <span class="muted min" style="font-size:16px">${l.jp}</span></h2>`+SC.filter(x=>x.lv===l.id).map(x=>{const d=S.conv[x.id],u=UNITS.find(v=>v.id===x.u);return `<button class="link" data-act="conv" data-id="${x.id}"><span class="seal min${d?' done':''}">話</span><span style="flex:1"><b>${esc(x.t)}</b><small>${esc(x.where)} · uses “${esc(u?u.t:'')}”</small><small>${d?'Best '+d.best+'%':esc(x.goal)}</small></span></button>`}).join('')).join('')}`;
 V.review=()=>{const due=dueCards();const cards=Object.values(S.cards);const learned=ALL.filter(i=>S.seen[i.id]&&(!rq||(i.jp+i.kana+i.ro+i.en).toLowerCase().includes(rq.toLowerCase())));
  const mature=cards.filter(c=>c.ivl>=21).length;
  return `<header class="top"><div><small>Spaced repetition</small><h1>Review</h1></div></header>
  <section class="hero" style="grid-template-columns:repeat(3,minmax(0,1fr));text-align:center"><div><b style="font-size:30px;color:var(--red)">${due.length}</b><div class="muted">due now</div></div><div><b style="font-size:30px">${cards.length}</b><div class="muted">cards</div></div><div><b style="font-size:30px;color:var(--ok)">${mature}</b><div class="muted">long-term</div></div></section>
  <button class="cta" data-act="review" ${due.length?'':'disabled'}>Review ${due.length} card${due.length===1?'':'s'}</button>
+ <button class="cta alt" data-act="audrev" ${cards.length?'':'disabled'}>Voice practice (hands-free)</button>
  <button class="cta ghost" data-act="cram" ${cards.length?'':'disabled'}>Extra practice (doesn't change schedule)</button>
  <p class="sub">Every phrase has two cards: Japanese → meaning, and meaning → Japanese. The production card is the one that makes you fluent.</p>
  <h2>Learned (${learnedCount()})</h2><input class="search" id="rq" placeholder="Search Japanese, romaji or English" value="${esc(rq)}">
@@ -727,7 +767,8 @@ V.method=()=>{const SET=(k,arr,lab)=>`<div class="seg">${arr.map((v,i)=>`<button
  <div class="set"><span>Show romaji</span>${SET('romaji',[true,false],['On','Off'])}</div>
  <div class="set"><span>English in conversations</span>${SET('eng',[false,true],['On tap','Always'])}</div>
  <p class="sub" style="text-align:left">Turn romaji off once you know hiragana — it's training wheels that slow reading.</p>
- <div class="set"><span>Japanese voice</span><span class="muted">${jaVoice?esc(jaVoice.name):hasTTS?'Not found':'Unsupported'}</span></div>
+ <div class="set"><span>Japanese voice</span><span class="row" style="gap:8px"><span class="muted">${jaVoice?esc(jaVoice.name):hasTTS?'Not found':'Unsupported'}</span><button class="pill" data-act="testvoice">${IC.play}Test</button></span></div>
+ <p class="tip">No sound? On iPhone, flip the ring/silent switch on the side to ring (orange hidden) — it mutes speech in web apps — and turn the volume up. On Android, check media volume.</p>
  ${jaVoice?'':`<p class="tip">No Japanese voice detected. iPhone: Settings → Accessibility → Spoken Content → Voices → Japanese. Android: Settings → Text-to-speech → install Japanese for Google's engine.</p>`}
  <h2>Install on your phone</h2>
  <p class="note">iPhone (Safari): open the app's web address, tap Share, then Add to Home Screen.</p>
@@ -738,25 +779,46 @@ V.conv=()=>{const sc=CV.sc,nd=sc.nodes[CV.node];
  const log=CV.log.map((m,i)=>m.w==='nar'?`<div class="nar">${esc(m.t)}</div>`:m.w==='tip'?`<div class="ctip ${m.ok?'ok':'no'}">${esc(m.t)}</div>`:`<button class="b ${m.w}" data-act="rev" data-k="${i}"><div class="jp">${esc(m.jp)}</div>${S.set.romaji?`<div class="r">${esc(m.ro)}</div>`:''}${(m.rev||S.set.eng||m.w==='me')?`<div class="e">${esc(m.en)}</div>`:''}</button>`).join('');
  let inp='';
  if(CV.end){const sc2=Math.round(CV.good/(CV.good+CV.err)*100);inp=`<div class="fb good"><b>会話完了 — conversation complete</b>Score ${sc2}% · ${CV.err} correction${CV.err===1?'':'s'}</div><div class="row" style="margin-top:8px"><button class="pill" data-act="conv" data-id="${sc.id}">Replay</button>${S.set.cmode==='guided'?`<button class="pill red" data-act="convc" data-id="${sc.id}">Replay in Challenge</button>`:''}<button class="pill" data-act="go" data-v="talk">All scenarios</button></div>`}
+ else if(S.set.cmode==='voice'&&!CV.showOpts){const goods=nd.o.filter(o=>o[1]);const st=CV.vstate;inp=`<div class="vbox"><button class="mic${st==='listening'?' live':''}${st==='speaking'?' spk':''}" data-act="${st==='listening'||st==='speaking'?'vstop':'vgo'}" aria-label="Voice">${st==='speaking'?IC.play:IC.mic}</button><div class="vst">${st==='ready'?'Tap the mic to start — then just talk. Hands-free from here.':st==='listening'?'Listening… answer out loud':st==='speaking'?'Speaking…':'Paused — tap the mic to continue'}</div></div><div class="lbl" style="margin:4px 0">You could say:</div><ul class="say-list">${goods.map(o=>`<li>${esc(o[0].split('|')[2])}</li>`).join('')}</ul><div class="row"><button class="pill" data-act="sayline">${IC.play}Repeat line</button><button class="pill" data-act="copts">Show choices</button></div>`}
  else if(S.set.cmode==='challenge'&&!CV.showOpts){const goods=nd.o.filter(o=>o[1]);inp=`<div class="lbl" style="margin:0 0 4px">Say one of these in Japanese:</div><ul class="say-list">${goods.map(o=>`<li>${esc(o[0].split('|')[2])}</li>`).join('')}</ul><input class="inp" id="cin" style="margin-top:4px" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type romaji or kana, or use the mic"><div class="row" style="margin-top:10px"><button class="pill on" data-act="csend">Send</button><button class="pill red" data-act="cmic">${IC.mic}Speak</button><button class="pill" data-act="copts">Show choices</button></div>`}
  else{if(!CV.ord)CV.ord=shuf(nd.o.map((_,i)=>i));inp=`<div class="opts" style="margin-top:0">${CV.ord.map(i=>{const [jp,ro,en]=nd.o[i][0].split('|');return `<button class="opt" data-act="choose" data-i="${i}"><span class="jpo">${esc(jp)}</span>${S.set.romaji?`<small>${esc(ro)}</small>`:''}${CV.hint?`<small>${esc(en)}</small>`:''}</button>`}).join('')}</div><div class="row" style="margin-top:8px"><button class="pill" data-act="chint">${CV.hint?'Hide':'Show'} English</button><button class="pill" data-act="sayline">${IC.play}Repeat line</button></div>`}
- return `<div class="cvhead"><button class="ib" data-act="go" data-v="talk" aria-label="Back">${IC.back}</button><div style="flex:1"><b>${esc(sc.t)}</b><small>${esc(sc.where)} · ${S.set.cmode==='guided'?'Guided':'Challenge'}</small></div></div>
+ return `<div class="cvhead"><button class="ib" data-act="go" data-v="talk" aria-label="Back">${IC.back}</button><div style="flex:1"><b>${esc(sc.t)}</b><small>${esc(sc.where)} · ${{guided:'Guided',challenge:'Challenge',voice:'Voice practice'}[S.set.cmode]}</small></div></div>
  <p class="note">${esc(sc.goal)}</p><div class="log" id="log">${log}</div><div class="cvin">${inp}</div>`};
 
-function render(){const nav=$('#nav');nav.classList.toggle('hide',view==='conv');
+function render(){if(view!=='conv'&&CV&&CV.vstate){stopVoice();CV.vstate=''}const nav=$('#nav');nav.classList.toggle('hide',view==='conv');
  nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.n===(view==='unit'?'learn':view==='method'||view==='awards'?'home':view)));
  $('#view').innerHTML=V[view]();
  if(view==='conv'){const l=$('#log');if(l&&l.lastElementChild)l.lastElementChild.scrollIntoView({block:'end'});window.scrollTo(0,document.body.scrollHeight)}}
 
 /* ================= CONVERSATION ENGINE ================= */
-function startConv(id){const sc=SC.find(x=>x.id===id);CV={sc,node:0,log:[],err:0,good:0,hint:false};view='conv';enterNode(0,false);render()}
-function enterNode(k,q){CV.node=k;CV.ord=null;CV.hint=false;CV.showOpts=false;const nd=CV.sc.nodes[k];if(nd.nar)CV.log.push({w:'nar',t:nd.nar});
- if(nd.n){const [jp,ro,en]=nd.n.split('|');CV.log.push({w:'npc',jp,ro,en});setTimeout(()=>say(jp,false,q),q?0:300)}}
-function choose(i){const nd=CV.sc.nodes[CV.node],o=nd.o[i];const [jp,ro,en]=o[0].split('|');CV.log.push({w:'me',jp,ro,en});say(jp);
- if(o[1]){CV.good++;if(o[2])CV.log.push({w:'tip',t:o[2],ok:1});if(o[3]<0)finishConv();else enterNode(o[3],true)}
+function startConv(id){stopVoice();const sc=SC.find(x=>x.id===id);const vm=S.set.cmode==='voice';CV={sc,node:0,log:[],err:0,good:0,hint:false,vstate:vm?'ready':''};view='conv';enterNode(0,false,vm);render()}
+function enterNode(k,q,mute){CV.node=k;CV.ord=null;CV.hint=false;CV.showOpts=false;const nd=CV.sc.nodes[k];if(nd.nar)CV.log.push({w:'nar',t:nd.nar});
+ if(nd.n){const [jp,ro,en]=nd.n.split('|');CV.log.push({w:'npc',jp,ro,en});if(!mute)setTimeout(()=>say(jp,false,q),q?0:300)}}
+function choose(i,v){const nd=CV.sc.nodes[CV.node],o=nd.o[i];const [jp,ro,en]=o[0].split('|');CV.log.push({w:'me',jp,ro,en});if(!v)say(jp);
+ if(o[1]){CV.good++;if(o[2])CV.log.push({w:'tip',t:o[2],ok:1});if(o[3]<0)finishConv();else enterNode(o[3],true,v)}
  else{CV.err++;CV.log.push({w:'tip',t:o[2]||'Not quite — try another reply.',ok:0});CV.ord=null}
  render()}
-function finishConv(){CV.end=true;if(S.set.cmode==='challenge')S.chal=(S.chal||0)+1;const sc=Math.round(CV.good/(CV.good+CV.err)*100);const prev=S.conv[CV.sc.id];S.conv[CV.sc.id]={best:Math.max(sc,prev?prev.best:0),n:(prev?prev.n:0)+1};addXP(20+CV.good*4+(S.set.cmode==='challenge'?20:0));save()}
+function finishConv(){CV.end=true;if(S.set.cmode!=='guided')S.chal=(S.chal||0)+1;const sc=Math.round(CV.good/(CV.good+CV.err)*100);const prev=S.conv[CV.sc.id];S.conv[CV.sc.id]={best:Math.max(sc,prev?prev.best:0),n:(prev?prev.n:0)+1};addXP(20+CV.good*4+(S.set.cmode!=='guided'?20:0));save()}
+function matchOpt(cands,speech){const nd=CV.sc.nodes[CV.node];let best=-1,bi=-1;
+ nd.o.forEach((o,i)=>{const [jp,ro]=o[0].split('|');cands.forEach(c=>{const r=speech?ratio(sn(c),sn(jp)):ratio(nk(c),nk(ro));if(r>best){best=r;bi=i}})});
+ return best>=(speech?0.55:0.75)?bi:-1}
+async function voiceConv(){const g=++VGEN,alive=()=>g===VGEN&&view==='conv'&&CV&&!CV.end;let fails=0,quiet=0;
+ const nd0=CV.sc.nodes[CV.node];
+ if(CV.vstate==='resume'){CV.vstate='listening'}
+ if(CV.vstate==='ready'){CV.vstate='speaking';render();if(nd0.nar)await speakP(nd0.nar,{lang:'en'});if(!alive())return;if(nd0.n)await speakP(nd0.n.split('|')[0]);}
+ while(alive()){const nd=CV.sc.nodes[CV.node];CV.vstate='listening';render();
+  const r=await listenP();if(!alive())return;
+  if(!r.ok){if(micDead(r.err)){CV.vstate='paused';CV.log.push({w:'tip',t:micMsg(r.err),ok:0});render();return}
+   if(++quiet>=2){CV.vstate='paused';render();return}CV.vstate='speaking';render();await speakP('もう一度お願いします。');continue}
+  quiet=0;const i=matchOpt(r.alts,true);CV.vstate='speaking';
+  if(i>=0&&nd.o[i][1]){fails=0;choose(i,true);if(CV.end){await speakP('お疲れ様でした！');return}
+   const n2=CV.sc.nodes[CV.node];if(n2.nar)await speakP(n2.nar,{lang:'en'});if(!alive())return;if(n2.n)await speakP(n2.n.split('|')[0]);continue}
+  if(i>=0){choose(i,true);await speakP('Hmm, not quite.',{lang:'en'});if(!alive())return;
+   const g1=nd.o.find(o=>o[1]);await speakP('Try:',{lang:'en'});await speakP(g1[0].split('|')[0],{slow:true});continue}
+  fails++;CV.err++;CV.log.push({w:'tip',t:'Heard 「'+r.alts[0]+'」 — not quite.',ok:0});render();
+  if(fails<2){await speakP('すみません、もう一度お願いします。');continue}
+  fails=0;const g1=nd.o.find(o=>o[1]);CV.log.push({w:'tip',t:'Repeat after me: '+g1[0].split('|')[0],ok:1});render();
+  await speakP('Repeat after me.',{lang:'en'});if(!alive())return;await speakP(g1[0].split('|')[0],{slow:true})}}
 function convAttempt(cands,speech){const nd=CV.sc.nodes[CV.node];let best=-1,bi=-1;
  nd.o.forEach((o,i)=>{const [jp,ro]=o[0].split('|');cands.forEach(c=>{const r=speech?ratio(sn(c),sn(jp)):ratio(nk(c),nk(ro));if(r>best){best=r;bi=i}})});
  if(best>=(speech?0.55:0.75))choose(bi);
@@ -765,7 +827,8 @@ function convAttempt(cands,speech){const nd=CV.sc.nodes[CV.node];let best=-1,bi=
 /* ================= EVENTS ================= */
 const A={
  go:d=>{view=d.v;render();window.scrollTo(0,0)},
- say:d=>say(d.t,!!d.slow),
+ say:d=>{voiceCheck();say(d.t,!!d.slow)},
+ testvoice:()=>{if(voiceCheck())say('こんにちは。ことば道場へようこそ。');setTimeout(render,600)},
  daily:()=>startDaily(),
  unit:d=>{curUnit=d.u;view='unit';render();window.scrollTo(0,0)},
  lesson:d=>{const nn=nextNew(d.u);if(nn)play(lessonSteps(nn.items,nn.sents),lessonDone)},
@@ -775,6 +838,12 @@ const A={
  review:()=>{const st=dueCards().slice(0,50).map(cardStep).filter(Boolean);if(st.length)play(st,null)},
  cram:()=>{const cs=shuf(Object.values(S.cards).filter(c=>ITEMS[c.id])).slice(0,15);const st=cs.map(cardStep).filter(Boolean).map(s=>{delete s.card;if(s.k==='flash')s.cram=true;return s});if(st.length)play(st,null)},
  next:()=>next(),
+ vgo:()=>{if(!CV)return;if(CV.vstate==='ready'||CV.vstate==='paused'||!CV.vstate){if(CV.vstate!=='ready')CV.vstate='resume';voiceConv()}},
+ vstop:()=>{stopVoice();if(CV){CV.vstate='paused';render()}},
+ audgo:()=>{if(!P)return;P.audStarted=true;const s2=$('#audst');if(s2)s2.textContent='';audTurn()},
+ audskip:()=>{if(!P||P.done)return;stopVoice();const it=P.steps[P.i].it;say(it.jp);finish(false,esc(it.jp)+`<div class="ro">${esc(clean(it.ro))}</div>`)},
+ audrev:()=>{const due=dueCards().filter(c=>c.d==='p');const rest=shuf(Object.values(S.cards).filter(c=>c.d==='p'&&ITEMS[c.id]&&!due.includes(c)));startAudio([...due,...rest].slice(0,15).map(c=>({card:c})),'Review')},
+ audunit:d=>{const u=UNITS.find(x=>x.id===d.u);startAudio(shuf(u.items.slice()).slice(0,12),u.t)},
  awards:()=>{$('#modal').classList.remove('on');CQ=[];view='awards';render();window.scrollTo(0,0)},
  theme:d=>{S.set.theme=d.v;save();applyTheme();if($('#modal').classList.contains('on'))$('#msheet').innerHTML=themeSheet();render()},
  themes:()=>{$('#msheet').innerHTML=themeSheet();$('#modal').classList.add('on')},
