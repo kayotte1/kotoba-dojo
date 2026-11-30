@@ -219,6 +219,25 @@ textarea.inp{min-height:110px;font-size:14px;font-family:ui-monospace,monospace}
 .vbox .mic{margin:6px auto 4px}
 .mic.spk{background:var(--fill2);color:var(--onfill2)}
 .vst{text-align:center;font-size:15px;color:var(--mute);min-height:22px;max-width:28em}
+.keyn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kn{background:var(--card);border-radius:16px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:2px}
+.kn>b{font-size:26px;font-weight:900;line-height:1}.kn .kj{font-size:30px;font-weight:800;color:var(--red);line-height:1.2}
+.kn dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;margin:6px 0 0;font-size:14px}.kn dt{color:var(--mute)}.kn dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.keyn .kn:last-child{grid-column:1/-1}
+.nhead,.nrow{display:grid;grid-template-columns:3.2em 4.6em minmax(0,1.3fr) minmax(0,1fr);gap:8px;align-items:baseline;width:100%;text-align:left}
+.nhead{font-size:12px;color:var(--mute);padding:0 6px 4px;border-bottom:1px solid var(--line)}
+.nrow{padding:10px 6px;border-bottom:1px solid var(--line);font-size:15px}
+.nrow b{font-size:17px}.nrow .min{font-weight:800;font-size:17px}.nrow .min small{font-size:12px;color:var(--mute);font-family:inherit}
+.nrow em{font-style:normal;font-size:11px;color:var(--red);display:block}
+.nrow.wide{grid-template-columns:6.2em 4.6em minmax(0,1.2fr) minmax(0,1fr)}
+.nhead.m,.nrow.m{grid-template-columns:minmax(0,1fr) 4.8em minmax(0,1.1fr)}
+.nrow .rd small{display:block;font-size:13px;color:var(--mute)}.nrow .dg{display:block;font-size:12px;font-weight:500;color:var(--mute)}
+.nrow.trap{background:var(--redt);border-radius:10px}.nrow .tip2{grid-column:1/-1;font-size:12px}
+.ngrp summary{cursor:pointer;font-weight:700;padding:12px 6px;border-bottom:1px solid var(--line);min-height:44px;list-style-position:inside}
+.seasons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ssn{border-radius:18px;padding:14px;text-align:left;color:#26262c;display:flex;flex-direction:column;gap:1px}
+.ssn .sk{font-size:44px;font-weight:800;line-height:1.1}.ssn b{font-size:18px}.ssn .se{font-weight:700;margin-top:4px}.ssn small{font-size:12px;opacity:.75}
+@media(max-width:380px){.nrow,.nhead{grid-template-columns:2.6em 4em minmax(0,1.3fr) minmax(0,1fr);font-size:14px}.nrow.wide{grid-template-columns:5.2em 3.8em minmax(0,1.2fr) minmax(0,1fr)}.nrow.m,.nhead.m{grid-template-columns:minmax(0,1fr) 4.2em minmax(0,1.1fr)}}
 .search{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--line);padding:8px 12px;background:var(--bg);font-size:16px}
 @media (max-width:380px){.hero{grid-template-columns:1fr;justify-items:center}.stats{width:100%}}
 </style>
@@ -230,7 +249,7 @@ textarea.inp{min-height:110px;font-size:14px;font-family:ui-monospace,monospace}
 <button data-act="go" data-v="learn" data-n="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/></svg>Learn</button>
 <button data-act="go" data-v="talk" data-n="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Talk</button>
 <button data-act="go" data-v="review" data-n="review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg>Review</button>
-<button data-act="go" data-v="kana" data-n="kana"><svg viewBox="0 0 24 24"><text x="12" y="19" text-anchor="middle" font-size="19" font-weight="700" fill="currentColor">あ</text></svg>Kana</button>
+<button data-act="go" data-v="kana" data-n="kana"><svg viewBox="0 0 24 24"><text x="12" y="19" text-anchor="middle" font-size="19" font-weight="700" fill="currentColor">あ</text></svg>Guide</button>
 </div></nav>
 <section id="player" aria-live="polite">
 <div class="phead"><button class="ib" data-act="quit" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="pprog"><i id="pbar"></i></div></div>
@@ -498,7 +517,7 @@ if(hasTTS){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}
 let sayT=null;
 function say(t,slow,queue){if(!hasTTS||!t)return;try{const ss=speechSynthesis;if(!jaVoice)pickVoice();
  const mk=useV=>{const u=new SpeechSynthesisUtterance(clean(t));u.lang='ja-JP';if(useV&&jaVoice)u.voice=jaVoice;u.rate=(slow?0.62:1)*S.set.rate;u.volume=1;
-  u.onerror=e=>{const er=e&&e.error||'';if(er==='interrupted'||er==='canceled')return;if(useV&&jaVoice){try{ss.speak(mk(false))}catch(_){}}else if(er==='not-allowed')toast('Tap Play to hear the audio.');else toast('Audio couldn\'t play ('+er+'). Check that a Japanese voice is installed — see Settings.')};return u};
+  u.onerror=e=>{const er=e&&e.error||'';if(er==='interrupted'||er==='canceled')return;if(useV&&jaVoice){try{ss.speak(mk(false))}catch(_){}}else if(er==='not-allowed')toast('Tap Play to hear the audio.');else if(!say.warned){say.warned=1;toast('Audio couldn\'t play ('+er+'). Check that a Japanese voice is installed — see Settings.')}};return u};
  const go=()=>{try{if(ss.paused)ss.resume();ss.speak(mk(true))}catch(_){}};
  if(!queue&&(ss.speaking||ss.pending)){ss.cancel();clearTimeout(sayT);sayT=setTimeout(go,90)}else go()}catch(e){}}
 function speakP(t,o){o=o||{};return new Promise(res=>{if(!hasTTS||!t){res();return}let done=false;const fin=()=>{if(!done){done=true;res()}};
@@ -508,20 +527,34 @@ function speakP(t,o){o=o||{};return new Promise(res=>{if(!hasTTS||!t){res();retu
   u.rate=(o.slow?0.62:1)*(en?1:S.set.rate);u.onend=fin;u.onerror=fin;if(ss.paused)ss.resume();ss.speak(u);
   setTimeout(fin,1800+t.length*(en?90:260)*(o.slow?1.7:1))}catch(e){fin()}},70)}catch(e){fin()}})}
 let VREC=null;
-function listenP(){return new Promise(res=>{VREC=hear(a=>res({ok:true,alts:a}),e=>res({ok:false,err:e}));if(!VREC&&!SRc)res({ok:false,err:'unsupported'})})}
+function listenP(){return new Promise(res=>{setTimeout(()=>{VREC=hear(a=>res({ok:true,alts:a}),e=>res({ok:false,err:e}));if(!VREC&&!SRc)res({ok:false,err:'unsupported'})},/iPhone|iPad|iPod/.test(navigator.userAgent)?650:250)})}
 function stopVoice(){VGEN++;if(VREC){try{VREC.abort()}catch(e){}VREC=null}if(hasTTS)try{speechSynthesis.cancel()}catch(e){}}
 let VGEN=0;const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const micDead=e=>/not-allowed|service-not-allowed|blocked|unsupported|audio-capture/.test(e);
+const micDead=e=>/not-allowed|service-not-allowed|blocked|unsupported|audio-capture|not-starting|hang/.test(e);
 function voiceCheck(){if(!hasTTS){toast('This browser has no speech support. Try Safari (iPhone) or Chrome (Android).');return false}
  try{const v=speechSynthesis.getVoices();if(v.length&&!v.some(x=>/^ja/i.test(x.lang))){toast('No Japanese voice on this device — see Settings → Japanese voice.');return false}}catch(e){}return true}
 
 /* ---- speech in ---- */
 const SRc=window.SpeechRecognition||window.webkitSpeechRecognition;
-function hear(onRes,onErr){if(!SRc){onErr('unsupported');return null}
- let got=false;try{const r=new SRc();r.lang='ja-JP';r.maxAlternatives=5;r.interimResults=false;r.continuous=false;
- r.onresult=e=>{got=true;const a=[];const res=e.results[0];for(let i=0;i<res.length;i++)a.push(res[i].transcript);onRes(a)};
- r.onerror=e=>{got=true;onErr(e.error||'error')};r.onend=()=>{if(!got)onErr('no-speech')};r.start();return r}catch(e){onErr('blocked');return null}}
-const micMsg=e=>/not-allowed|service-not-allowed|blocked/.test(e)?'Microphone is blocked here. Install the app (see Method) or allow the mic — or just say it aloud and self-check.':e==='unsupported'?'Speech recognition isn\'t supported in this browser. Say it aloud and self-check.':e==='no-speech'?'Didn\'t catch that — tap the mic and speak right away.':'Mic error ('+e+'). Say it aloud and self-check.';
+function hear(onRes,onErr,opt){opt=opt||{};if(!SRc){onErr('unsupported');return null}
+ let done=false,heard=false,started=false,alts=[],silT=null,maxT=null,stT=null,r=null;
+ const clear=()=>{clearTimeout(silT);clearTimeout(maxT);clearTimeout(stT)};
+ const fin=(ok,v)=>{if(done)return;done=true;clear();if(r){r.onresult=r.onerror=r.onend=r.onstart=r.onaudiostart=null;try{r.abort()}catch(e){}}ok?onRes(v):onErr(v)};
+ const settle=()=>alts.length&&alts[0].trim()?fin(true,alts):fin(false,heard?'no-match':'no-speech');
+ try{r=new SRc();r.lang='ja-JP';r.maxAlternatives=5;r.interimResults=true;r.continuous=false;
+  r.onstart=r.onaudiostart=()=>{started=true};
+  r.onresult=e=>{started=true;heard=true;const rs=e.results,txt=Array.from(rs).map(x=>x[0].transcript).join('');
+   const last=rs[rs.length-1];alts=rs.length===1?Array.from(last).map(a=>a.transcript):[txt];
+   if(Array.from(rs).every(x=>x.isFinal)){fin(true,alts);return}
+   clearTimeout(silT);silT=setTimeout(settle,2000)};
+  r.onerror=e=>{const er=e&&e.error||'error';if(er==='no-speech'||er==='aborted')settle();else fin(false,er)};
+  r.onend=()=>settle();
+  r.start();
+  stT=setTimeout(()=>{if(!started&&!heard)fin(false,'not-starting')},4500);
+  maxT=setTimeout(()=>{alts.length?settle():fin(false,heard?'no-match':'hang')},opt.max||12000);
+ }catch(e){fin(false,'blocked')}
+ return {abort:()=>fin(false,'aborted'),stop:()=>settle()}}
+const micMsg=e=>/not-allowed|service-not-allowed|blocked/.test(e)?'Microphone or speech recognition is blocked. On iPhone: Settings → Siri (or Siri & Search) → turn on Siri / Dictation, and allow the mic for Safari. Or say it aloud and self-check.':e==='unsupported'?'Speech recognition isn\'t supported in this browser. Say it aloud and self-check.':e==='not-starting'||e==='hang'?'The iPhone mic got stuck (a known iOS bug after audio plays). Tap the mic to try again. If it keeps happening, open the app in Safari instead of the home-screen icon, and check that Dictation is on.':e==='no-speech'?'Didn\'t catch that — tap the mic and speak right away.':e==='aborted'?'':'Mic error ('+e+'). Say it aloud and self-check.';
 
 /* ---- kana / romaji ---- */
 const H='あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん';
@@ -544,6 +577,10 @@ function nk(s){s=String(s).toLowerCase();
  s=s.replace(/si/g,'shi').replace(/ti/g,'chi').replace(/tu/g,'tsu').replace(/(^|[^sc])hu/g,'$1fu').replace(/zi/g,'ji').replace(/sy/g,'sh').replace(/ty/g,'ch').replace(/[zj]y/g,'j').replace(/m(?=[bp])/g,'n').replace(/nnn+/g,'nn');
  s=s.replace(/ou|oo/g,'o').replace(/uu/g,'u').replace(/aa/g,'a').replace(/ii/g,'i').replace(/ee|ei/g,'e');
  return s.replace(/ha/g,'wa').replace(/wo/g,'o').replace(/he/g,'e')}
+const CNT={'1つ':'ひとつ','2つ':'ふたつ','3つ':'みっつ','4つ':'よっつ','5つ':'いつつ','1人':'ひとり','2人':'ふたり','一つ':'ひとつ','二つ':'ふたつ','三つ':'みっつ','一人':'ひとり','二人':'ふたり'};
+function nnorm(t){t=String(t).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));Object.keys(CNT).forEach(k=>{t=t.split(k).join(CNT[k])});return t.replace(/\d[\d,]*/g,m=>{const n=+m.replace(/,/g,'');return n>0&&n<1e9?n2k(n):m})}
+function spScore(heard,jp,kana,ro){const H=sn(nnorm(heard));let b=0;[jp,kana].filter(Boolean).forEach(t=>{const T=sn(nnorm(clean(t)));let r=ratio(H,T);if(T.length>=3&&H.length>=3&&(H.includes(T)||T.includes(H)))r=Math.max(r,Math.min(H.length,T.length)/Math.max(H.length,T.length)+0.25);b=Math.max(b,r)});
+ if(ro&&!/[一-鿿]/.test(heard))b=Math.max(b,ratio(nk(heard),nk(ro)));return Math.min(1,b)}
 const sn=s=>toHira(String(s)).replace(/[^぀-ゟ一-鿿a-z0-9]/gi,'').toLowerCase();
 function ratio(a,b){if(!a.length&&!b.length)return 1;const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);
  for(let i=1;i<=m;i++){const q=[i];for(let j=1;j<=n;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return 1-p[n]/Math.max(m,n)}
@@ -620,6 +657,7 @@ function rs(){const st=P.steps[P.i];P.done=false;st.sel=[];
  else if(st.k==='flash'){const c=st.c;
   h=c.d==='r'?`<div class="lbl">Recall the meaning</div><div class="big min">${esc(it.jp)}</div>${roLine(it.ro)}`:`<div class="lbl">Say it in Japanese — out loud — before revealing</div><div class="mid">${esc(it.en)}</div>`;
   h+=`<div id="back"></div>`;ft=`<button class="cta alt" data-act="reveal">Show answer</button>`;if(c.d==='r')setTimeout(()=>say(it.jp),200)}
+ else if(st.k==='pick'){h=`<div class="lbl">${esc(st.lbl)}</div>${st.big?`<div class="big min" style="text-align:center;font-size:clamp(48px,16vw,84px)">${esc(st.big)}</div>`:`<button class="mic" style="background:var(--fill2);color:var(--onfill2)" data-act="say" data-t="${esc(st.sayT)}" aria-label="Play">${IC.play}</button>`}<div class="opts" style="grid-template-columns:${st.opts.some(o=>o.length>6)?'1fr':'1fr 1fr'}">${st.opts.map((o,i)=>`<button class="opt" style="text-align:center;font-size:19px;font-weight:700" data-act="pick" data-i="${i}">${esc(o)}</button>`).join('')}</div>`;if(st.auto)setTimeout(()=>say(st.sayT),250);ft=`<button class="cta ghost" data-act="idk">I don't know</button>`}
  else if(st.k==='kq'){if(!st.opts){const pool=shuf(KALL.filter(x=>x.r!==st.r).map(x=>x.r).filter((v,i,a)=>a.indexOf(v)===i)).slice(0,3);st.opts=shuf([st.r,...pool]);st.ans=st.opts.indexOf(st.r)}
   h=`<div class="lbl">Read this ${esc(st.set)}</div><div class="big min" style="font-size:96px;text-align:center">${esc(st.c)}</div><div class="opts" style="grid-template-columns:1fr 1fr">${st.opts.map((o,i)=>`<button class="opt" style="text-align:center;font-size:20px;font-weight:700" data-act="pick" data-i="${i}">${esc(o)}</button>`).join('')}</div>`}
  if(P.mode!=='lesson'){h=`<div class="qtag">${esc(P.meta.title)} · ${P.i+1} of ${P.steps.length}${P.mode==='test'?' · '+esc(lvOf(st.lv).t):''}</div>`+h;if(['mc','listen','fill'].includes(st.k))ft+=`<button class="cta ghost" data-act="idk">I don't know</button>`}
@@ -631,18 +669,18 @@ const tileHTML=(t,act,i,used)=>`<button class="tile${used?' used':''}" data-act=
 const PRAISE=['正解！ Correct','いいね！ Nice','その通り！ Exactly','すごい！ Great','完璧！ Perfect'];
 async function audTurn(){const st=P&&P.steps[P.i];if(!st||st.k!=='aud'||P.done)return;const g=++VGEN,me=P.i,alive=()=>g===VGEN&&P&&P.i===me&&!P.done;
  const it=st.it,mic=$('#audmic'),stx=$('#audst'),set=(m,c)=>{if(mic){mic.className='mic'+(c?' '+c:'')}if(stx)stx.textContent=m};
- const judge=alts=>Math.max(...alts.map(a=>Math.max(ratio(sn(a),sn(clean(it.jp))),ratio(sn(a),sn(clean(it.kana))),ratio(nk(a),nk(it.ro)))));
+ const judge=alts=>Math.max(...alts.map(a=>spScore(a,it.jp,it.kana,it.ro)));
  const reveal=()=>{const a=$('#audans');if(a)a.innerHTML=`<div class="big min" style="font-size:44px">${esc(it.jp)}</div>${roLine(it.ro)}`};
  set('Speaking…','spk');await speakP('How do you say: '+it.en.replace(/[~〜]/g,'something'),{lang:'en'});if(!alive())return;
  for(let tries=0;tries<2;tries++){set('Listening… say it in Japanese','live');let r=await listenP();if(!alive())return;
   if(!r.ok&&!micDead(r.err)){set('Didn\'t catch that — once more','live');r=await listenP();if(!alive())return}
   if(!r.ok){set(micMsg(r.err),'');if(micDead(r.err)){reveal();await speakP(it.jp);if(alive())finish(false,'','');}return}
   const sc=judge(r.alts);if(sc>=0.6){reveal();set('Heard: '+r.alts[0],'spk');await speakP(sc>=0.9?'正解！':'いいですね。');if(!alive())return;await speakP(it.jp);if(!alive())return;finish(true,'',Math.round(sc*100)+'% match');setTimeout(()=>{if(P&&P.i===me&&P.done)next()},900);return}
-  set('Heard: '+r.alts[0]+' — listen','spk');reveal();await speakP(tries?'Listen once more.':'Not quite. Listen.',{lang:'en'});if(!alive())return;await speakP(it.jp,{slow:true});if(!alive())return;
+  set('Heard: '+r.alts[0]+' — listen','spk');reveal();P.lastHeard=r.alts[0];const ov=$('#audans');if(ov&&!$('#audok'))ov.insertAdjacentHTML('beforeend','<button class="pill" id="audok" data-act="audok">I said it right ✓</button>');await speakP(tries?'Listen once more.':'Not quite. Listen.',{lang:'en'});if(!alive())return;await speakP(it.jp,{slow:true});if(!alive())return;
   if(!tries){await speakP('Now you.',{lang:'en'});if(!alive())return}}
  await speakP(it.jp);if(!alive())return;finish(false,'','');setTimeout(()=>{if(P&&P.i===me&&P.done)next()},1100)}
 function finish(ok,ansHTML,extra){const st=P.steps[P.i];P.done=true;P.tot++;
- st.res=ok;if(ok){P.ok++;P.xp+=10}else{if(st.it)P.wrong.add(st.it.id);if(!st.retry&&P.mode==='lesson'){const cp=Object.assign({},st,{retry:true,opts:null,tiles:null});P.steps.splice(Math.min(P.i+3,P.steps.length),0,cp)}}
+ st.res=ok;if(ok){P.ok++;P.xp+=10}else{if(st.it)P.wrong.add(st.it.id);if(!st.retry&&P.mode==='lesson'){const cp=Object.assign({},st,{retry:true,opts:null,tiles:null});if(st.k==='pick'){cp.opts=shuf(st.opts.slice());cp.ans=cp.opts.indexOf(st.opts[st.ans])}P.steps.splice(Math.min(P.i+3,P.steps.length),0,cp)}}
  if(st.card&&!st.retry)rate(st.card,ok?2:0);
  if(st.k==='kq'){const k=S.kana[st.c]||(S.kana[st.c]={r:0,w:0});ok?k.r++:k.w++}
  save();
@@ -669,6 +707,33 @@ const GOJ='あいうえお かきくけこ さしすせそ たちつてと な�
 const DAKR='がぎぐげご ざじずぜぞ だぢづでど ばびぶべぼ ぱぴぷぺぽ'.split(' ');
 const KALL=[];[...H].forEach(c=>{KALL.push({h:c,r:K2R[c],t:'hira'})});
 let kset='hira';
+const ONES=['','いち','に','さん','よん','ご','ろく','なな','はち','きゅう'];
+function n2h(n){if(n===100)return 'ひゃく';const t=Math.floor(n/10),o=n%10;return (t?(t>1?ONES[t]:'')+'じゅう':'')+ONES[o]}
+function n2k(n){if(n===0)return '〇';const d='〇一二三四五六七八九';const sub=m=>{let x='';[[1000,'千'],[100,'百'],[10,'十']].forEach(([v,c])=>{const q=Math.floor(m/v);if(q){x+=(q>1?d[q]:'')+c;m%=v}});return x+(m?d[m]:'')};
+ let out='';[[1e8,'億'],[1e4,'万']].forEach(([v,c])=>{const q=Math.floor(n/v);if(q){out+=sub(q)+c;n%=v}});return out+sub(n)}
+const KEYN=[[1,'一','いち','イチ','ichi'],[10,'十','じゅう','ジュウ','juu'],[100,'百','ひゃく','ヒャク','hyaku'],[1000,'千','せん','セン','sen'],[10000,'一万','いちまん','イチマン','ichiman']];
+const ALTN={0:'Also れい (rei). In everyday speech ゼロ (zero) — the one number normally written in katakana.',4:'Also し (shi), but し sounds like 死 (death), so よん is preferred.',7:'Also しち (shichi). なな is clearer when counting.',9:'Also く (ku), used in times like 九時 (くじ, 9 o\'clock).'};
+const BIGN=[[200,'二百','にひゃく'],[300,'三百','さんびゃく','sound change'],[400,'四百','よんひゃく'],[500,'五百','ごひゃく'],[600,'六百','ろっぴゃく','sound change'],[700,'七百','ななひゃく'],[800,'八百','はっぴゃく','sound change'],[900,'九百','きゅうひゃく'],[1000,'千','せん'],[2000,'二千','にせん'],[3000,'三千','さんぜん','sound change'],[4000,'四千','よんせん'],[5000,'五千','ごせん'],[6000,'六千','ろくせん'],[7000,'七千','ななせん'],[8000,'八千','はっせん','sound change'],[9000,'九千','きゅうせん'],[10000,'一万','いちまん'],[100000,'十万','じゅうまん'],[1000000,'百万','ひゃくまん'],[10000000,'一千万','いっせんまん'],[100000000,'一億','いちおく']];
+const MONTHS=[['January','一月','いちがつ'],['February','二月','にがつ'],['March','三月','さんがつ'],['April','四月','しがつ','Not よんがつ'],['May','五月','ごがつ'],['June','六月','ろくがつ'],['July','七月','しちがつ','Not なながつ'],['August','八月','はちがつ'],['September','九月','くがつ','Not きゅうがつ'],['October','十月','じゅうがつ'],['November','十一月','じゅういちがつ'],['December','十二月','じゅうにがつ']];
+const SEASONS=[['春','はる','Spring','March–May','cherry blossoms (花見)','#f9dbe3'],['夏','なつ','Summer','June–August','rainy season, then festivals','#d7ecd9'],['秋','あき','Autumn / Fall','September–November','red maple leaves (紅葉)','#f5dcc2'],['冬','ふゆ','Winter','December–February','New Year (お正月)','#dbe6f5']];
+const WEEK=[['Monday','月曜日','げつようび','moon'],['Tuesday','火曜日','かようび','fire'],['Wednesday','水曜日','すいようび','water'],['Thursday','木曜日','もくようび','wood'],['Friday','金曜日','きんようび','gold / metal'],['Saturday','土曜日','どようび','earth'],['Sunday','日曜日','にちようび','sun']];
+const TIMEW=[['季節','きせつ','season'],['今月','こんげつ','this month'],['来月','らいげつ','next month'],['先月','せんげつ','last month'],['今年','ことし','this year'],['来年','らいねん','next year'],['去年','きょねん','last year'],['誕生日','たんじょうび','birthday']];
+const TYPEHOW='Add the Japanese keyboard once — iPhone: Settings → General → Keyboard → Keyboards → Add New Keyboard → Japanese → Romaji. Android (Gboard): Settings → Languages → Add keyboard → Japanese. Then type the romaji (ichi) and it turns into hiragana (いち); tap a suggestion to switch to kanji (一) or a digit (1).';
+function pickSteps(list){return list.map(q=>{const o=shuf([q.a,...shuf(q.d.filter(x=>x!==q.a)).filter((v,i,a)=>a.indexOf(v)===i).slice(0,3)]);return {k:'pick',lbl:q.lbl,big:q.big,sayT:q.say,auto:q.auto,opts:o,ans:o.indexOf(q.a),after:q.after}})}
+function numDrill(){const ns=shuf([...Array(100)].map((_,i)=>i+1)).slice(0,10),q=[];
+ ns.forEach((n,i)=>{const h=n2h(n),near=[n+1,n-1,n+10,n-10,(n%10)*10+Math.floor(n/10),n+2].filter(x=>x>=1&&x<=100&&x!==n);
+  if(i%2)q.push({lbl:'Listen — which number?',big:'',say:h,auto:1,a:String(n),d:near.map(String),after:`${n} = ${esc(n2k(n))} = ${h} (${kana2ro(h)})`});
+  else q.push({lbl:'How do you read this number?',big:String(n),say:h,a:h,d:near.map(n2h),after:`${n} = ${esc(n2k(n))} = ${h} (${kana2ro(h)})`})});
+ [300,600,800,3000,8000].sort(()=>Math.random()-.5).slice(0,2).forEach(n=>{const b=BIGN.find(x=>x[0]===n);const wrong={300:'さんひゃく',600:'ろくひゃく',800:'はちひゃく',3000:'さんせん',8000:'はちせん'}[n];
+  q.push({lbl:'Careful — sound change!',big:n.toLocaleString(),say:b[2],a:b[2],d:[wrong,...BIGN.filter(x=>x[0]!==n).map(x=>x[2])],after:`${n.toLocaleString()} = ${b[1]} = ${b[2]} (${kana2ro(b[2])})`})});
+ play(pickSteps(q),null)}
+function calDrill(){const q=[],trap={3:'よんがつ',6:'なながつ',8:'きゅうがつ'};
+ shuf(MONTHS.map((m,i)=>i)).slice(0,6).forEach((i,k)=>{const m=MONTHS[i];
+  if(k%2)q.push({lbl:'Which month is this?',big:m[1],say:m[2],a:m[0],d:MONTHS.map(x=>x[0]),after:`${m[1]} = ${m[2]} (${kana2ro(m[2])}) = ${m[0]}`});
+  else q.push({lbl:'Say it in Japanese',big:m[0],say:m[2],a:m[2],d:[trap[i]||'',...MONTHS.map(x=>x[2])].filter(Boolean),after:`${m[0]} = ${m[1]} = ${m[2]} (${kana2ro(m[2])})${m[3]?' — '+m[3]:''}`})});
+ [3,6,8].forEach(i=>{if(!q.some(x=>x.big===MONTHS[i][1]||x.big===MONTHS[i][0]))q.push({lbl:'Tricky one!',big:MONTHS[i][1],say:MONTHS[i][2],a:MONTHS[i][2],d:[trap[i],...MONTHS.map(x=>x[2])],after:`${MONTHS[i][1]} = ${MONTHS[i][2]} — ${MONTHS[i][3]}`})});
+ shuf(SEASONS.slice()).slice(0,2).forEach(x=>q.push({lbl:'Which season?',big:x[0],say:x[1],a:x[2],d:SEASONS.map(y=>y[2]),after:`${x[0]} = ${x[1]} (${kana2ro(x[1])}) = ${x[2]}`}));
+ play(pickSteps(shuf(q)),null)}
 function kanaQuiz(){const set=kset;const pool=[...H].concat([...DK].filter(c=>!'ぢづ'.includes(c)));
  const w=c=>{const k=S.kana[set==='hira'?c:toKata(c)]||{r:0,w:0};return Math.max(.3,1+k.w*3-k.r*.4)};
  const picks=[];const cand=pool.slice();for(let n=0;n<15&&cand.length;n++){let tot=cand.reduce((a,c)=>a+w(c),0),r=Math.random()*tot,i=0;for(;i<cand.length;i++){r-=w(cand[i]);if(r<=0)break}picks.push(cand.splice(Math.min(i,cand.length-1),1)[0])}
@@ -735,10 +800,34 @@ V.review=()=>{const due=dueCards();const cards=Object.values(S.cards);const lear
  <p class="sub">Every phrase has two cards: Japanese → meaning, and meaning → Japanese. The production card is the one that makes you fluent.</p>
  <h2>Learned (${learnedCount()})</h2><input class="search" id="rq" placeholder="Search Japanese, romaji or English" value="${esc(rq)}">
  ${learned.length?learned.map(it=>{const c=S.cards[it.id+':p'];return `<button class="phr" data-act="say" data-t="${esc(it.jp)}"><span><span class="jp">${esc(it.jp)}</span><small>${esc(clean(it.ro))} · ${esc(it.en)}</small></span><small style="margin-left:auto;flex:none">${c?(c.due<=Date.now()?'due':Math.max(1,Math.round((c.due-Date.now())/DAY))+'d'):''}</small></button>`}).join(''):`<p class="muted">Nothing here yet — start today's session.</p>`}`};
-V.kana=()=>{const cv=c=>kset==='hira'?c:toKata(c);const cell=c=>c==='_'?'<span></span>':`<button class="min${mastered(cv(c))?' m':''}" data-act="kinfo" data-c="${c}">${cv(c)}<small>${K2R[c]}</small></button>`;
- return `<header class="top"><div><small>The two phonetic alphabets</small><h1>Kana</h1></div></header>
- <div class="tabs"><button class="${kset==='hira'?'on':''}" data-act="kset" data-v="hira">Hiragana ひらがな</button><button class="${kset==='kata'?'on':''}" data-act="kset" data-v="kata">Katakana カタカナ</button></div>
- <button class="cta alt" data-act="kquiz">Drill 15 ${kset==='hira'?'hiragana':'katakana'}</button>
+V.kana=()=>{const tabs=`<div class="tabs">${[['hira','Hiragana'],['kata','Katakana'],['num','Numbers'],['cal','Months']].map(([v,l])=>`<button class="${kset===v?'on':''}" data-act="kset" data-v="${v}">${l}</button>`).join('')}</div>`;
+ const head=`<header class="top"><div><small>Reference guide · free to browse anytime</small><h1>Guide</h1></div></header>${tabs}`;
+ const say1=(t)=>`data-act="say" data-t="${esc(t)}"`;
+ if(kset==='num'){const row=n=>{const h=n2h(n);return `<button class="nrow" ${say1(h)}><b>${n}</b><span class="min">${n2k(n)}</span><span>${h}</span><span class="muted">${kana2ro(h)}</span></button>`};
+  return head+`<button class="cta alt" data-act="ndrill">Drill numbers</button><p class="sub">Tap any row to hear it.</p>
+  <h2>The building blocks</h2><p class="muted" style="margin-top:0">Every Japanese number is built from these. 11 is 十一 (ten-one), 20 is 二十 (two-ten), 35 is 三十五.</p>
+  <div class="keyn">${KEYN.map(k=>`<button class="kn" ${say1(k[2])}><b>${k[0].toLocaleString()}</b><span class="min kj">${k[1]}</span><dl><dt>Hiragana</dt><dd>${k[2]}</dd><dt>Katakana</dt><dd>${k[3]}</dd><dt>Romaji</dt><dd>${k[4]}</dd><dt>Type</dt><dd>${k[4]} → ${k[2]} → ${k[1]}</dd></dl></button>`).join('')}</div>
+  <p class="note"><b>Katakana and numbers:</b> numbers aren't written in katakana in everyday text. You'll see katakana like イチ in dictionaries, which list the Chinese-origin reading that way. The one number normally in katakana is ゼロ (zero).</p>
+  <p class="note"><b>How to type:</b> ${TYPEHOW}</p>
+  <h2>1 to 100</h2><div class="nhead"><span>#</span><span>Kanji</span><span>Hiragana</span><span>Romaji</span></div>
+  <button class="nrow" data-act="say" data-t="ゼロ"><b>0</b><span class="min">〇</span><span>ゼロ / れい</span><span class="muted">zero / rei</span></button>
+  ${[...Array(10)].map((_,t)=>`<details class="ngrp"${t===0?' open':''}><summary>${t*10+1}–${t*10+10}</summary>${[...Array(10)].map((_,o)=>row(t*10+o+1)).join('')}</details>`).join('')}
+  <h2>Tricky readings</h2>${Object.entries(ALTN).map(([n,t])=>`<p class="note"><b>${n}</b> — ${esc(t)}</p>`).join('')}
+  <h2>Hundreds and beyond</h2><p class="muted" style="margin-top:0">Japanese groups big numbers by 万 (10,000), not by thousands: 100,000 is 十万 (ten ten-thousands).</p>
+  ${BIGN.map(b=>`<button class="nrow wide" ${say1(b[2])}><b>${b[0].toLocaleString()}</b><span class="min">${b[1]}</span><span>${b[2]}${b[3]?' <em>'+b[3]+'</em>':''}</span><span class="muted">${kana2ro(b[2])}</span></button>`).join('')}`}
+ if(kset==='cal'){return head+`<button class="cta alt" data-act="cdrill">Drill months & seasons</button><p class="sub">Tap any row to hear it.</p>
+  <h2>The 12 months</h2><p class="muted" style="margin-top:0">Easy pattern: number + 月 (がつ, gatsu). Modern writing usually uses digits: 1月, 2月… Watch April, July and September.</p>
+  <div class="nhead m"><span>Month</span><span>Kanji</span><span>Reading</span></div>
+  ${MONTHS.map((m,i)=>`<button class="nrow m${m[3]?' trap':''}" ${say1(m[2])}><b>${m[0]}<small class="dg">${i+1}月</small></b><span class="min">${m[1]}</span><span class="rd">${m[2]}<small>${kana2ro(m[2])}</small></span>${m[3]?`<em class="tip2">${m[3]}</em>`:''}</button>`).join('')}
+  <p class="note"><b>Katakana:</b> months aren't written in katakana. Kanji (一月) or digits (1月) are standard, with hiragana for reading.</p>
+  <p class="note"><b>Careful:</b> 一か月 (いっかげつ) means "one month" as a length of time, not January.</p>
+  <h2>The four seasons</h2><div class="seasons">${SEASONS.map(x=>`<button class="ssn" style="background:${x[5]}" ${say1(x[1])}><span class="min sk">${x[0]}</span><b>${x[1]}</b><span>${kana2ro(x[1])}</span><span class="se">${x[2]}</span><small>${x[3]} · ${x[4]}</small></button>`).join('')}</div>
+  <h2>Days of the week</h2><p class="muted" style="margin-top:0">Each day is named after a natural element, + 曜日 (ようび, day of the week).</p>
+  ${WEEK.map(w=>`<button class="nrow m" ${say1(w[2])}><b>${w[0]}<small class="dg">${w[3]}</small></b><span class="min">${w[1]}</span><span class="rd">${w[2]}<small>${kana2ro(w[2])}</small></span></button>`).join('')}
+  <h2>Useful time words</h2>${TIMEW.map(w=>`<button class="nrow m" ${say1(w[1])}><b>${w[2]}</b><span class="min">${w[0]}</span><span class="rd">${w[1]}<small>${kana2ro(w[1])}</small></span></button>`).join('')}
+  <p class="note"><b>How to type:</b> ${TYPEHOW.replace('(ichi)','(shigatsu)').replace('(いち)','(しがつ)').replace('(一) or a digit (1)','(四月) or digits (4月)')}</p>`}
+ const cv=c=>kset==='hira'?c:toKata(c);const cell=c=>c==='_'?'<span></span>':`<button class="min${mastered(cv(c))?' m':''}" data-act="kinfo" data-c="${c}">${cv(c)}<small>${K2R[c]}</small></button>`;
+ return head+`<button class="cta alt" data-act="kquiz">Drill 15 ${kset==='hira'?'hiragana':'katakana'}</button>
  <p class="sub">The drill hunts your weak characters. Green ring = mastered. Tap a character for its sound and memory hook.</p>
  <div class="kgrid">${GOJ.map(r=>[...r].map(cell).join('')).join('')}</div>
  <h2>Voiced sounds ゛ ゜</h2><p class="note">Two dots voice the consonant: k→g, s→z, t→d, h→b. A small circle turns h into p.</p>
@@ -769,6 +858,7 @@ V.method=()=>{const SET=(k,arr,lab)=>`<div class="seg">${arr.map((v,i)=>`<button
  <p class="sub" style="text-align:left">Turn romaji off once you know hiragana — it's training wheels that slow reading.</p>
  <div class="set"><span>Japanese voice</span><span class="row" style="gap:8px"><span class="muted">${jaVoice?esc(jaVoice.name):hasTTS?'Not found':'Unsupported'}</span><button class="pill" data-act="testvoice">${IC.play}Test</button></span></div>
  <p class="tip">No sound? On iPhone, flip the ring/silent switch on the side to ring (orange hidden) — it mutes speech in web apps — and turn the volume up. On Android, check media volume.</p>
+ <p class="tip">Voice practice on iPhone uses Apple's dictation: turn on Siri / Dictation in Settings. If the mic gets stuck on “Listening…”, tap the mic to finish your answer, or open the app in a Safari tab, which handles the mic more reliably than the home-screen icon.</p>
  ${jaVoice?'':`<p class="tip">No Japanese voice detected. iPhone: Settings → Accessibility → Spoken Content → Voices → Japanese. Android: Settings → Text-to-speech → install Japanese for Google's engine.</p>`}
  <h2>Install on your phone</h2>
  <p class="note">iPhone (Safari): open the app's web address, tap Share, then Add to Home Screen.</p>
@@ -779,7 +869,7 @@ V.conv=()=>{const sc=CV.sc,nd=sc.nodes[CV.node];
  const log=CV.log.map((m,i)=>m.w==='nar'?`<div class="nar">${esc(m.t)}</div>`:m.w==='tip'?`<div class="ctip ${m.ok?'ok':'no'}">${esc(m.t)}</div>`:`<button class="b ${m.w}" data-act="rev" data-k="${i}"><div class="jp">${esc(m.jp)}</div>${S.set.romaji?`<div class="r">${esc(m.ro)}</div>`:''}${(m.rev||S.set.eng||m.w==='me')?`<div class="e">${esc(m.en)}</div>`:''}</button>`).join('');
  let inp='';
  if(CV.end){const sc2=Math.round(CV.good/(CV.good+CV.err)*100);inp=`<div class="fb good"><b>会話完了 — conversation complete</b>Score ${sc2}% · ${CV.err} correction${CV.err===1?'':'s'}</div><div class="row" style="margin-top:8px"><button class="pill" data-act="conv" data-id="${sc.id}">Replay</button>${S.set.cmode==='guided'?`<button class="pill red" data-act="convc" data-id="${sc.id}">Replay in Challenge</button>`:''}<button class="pill" data-act="go" data-v="talk">All scenarios</button></div>`}
- else if(S.set.cmode==='voice'&&!CV.showOpts){const goods=nd.o.filter(o=>o[1]);const st=CV.vstate;inp=`<div class="vbox"><button class="mic${st==='listening'?' live':''}${st==='speaking'?' spk':''}" data-act="${st==='listening'||st==='speaking'?'vstop':'vgo'}" aria-label="Voice">${st==='speaking'?IC.play:IC.mic}</button><div class="vst">${st==='ready'?'Tap the mic to start — then just talk. Hands-free from here.':st==='listening'?'Listening… answer out loud':st==='speaking'?'Speaking…':'Paused — tap the mic to continue'}</div></div><div class="lbl" style="margin:4px 0">You could say:</div><ul class="say-list">${goods.map(o=>`<li>${esc(o[0].split('|')[2])}</li>`).join('')}</ul><div class="row"><button class="pill" data-act="sayline">${IC.play}Repeat line</button><button class="pill" data-act="copts">Show choices</button></div>`}
+ else if(S.set.cmode==='voice'&&!CV.showOpts){const goods=nd.o.filter(o=>o[1]);const st=CV.vstate;inp=`<div class="vbox"><button class="mic${st==='listening'?' live':''}${st==='speaking'?' spk':''}" data-act="${st==='listening'?'vdone':st==='speaking'?'vstop':'vgo'}" aria-label="Voice">${st==='speaking'?IC.play:IC.mic}</button><div class="vst">${st==='ready'?'Tap the mic to start — then just talk. Hands-free from here.':st==='listening'?'Listening… answer out loud, then tap the mic when you\'re done':st==='speaking'?'Speaking…':'Paused — tap the mic to continue'}</div></div><div class="lbl" style="margin:4px 0">You could say:</div><ul class="say-list">${goods.map(o=>`<li>${esc(o[0].split('|')[2])}</li>`).join('')}</ul><div class="row"><button class="pill" data-act="sayline">${IC.play}Repeat line</button><button class="pill" data-act="copts">Show choices</button>${st==='listening'||st==='speaking'?'<button class="pill red" data-act="vstop">Pause</button>':''}</div>`}
  else if(S.set.cmode==='challenge'&&!CV.showOpts){const goods=nd.o.filter(o=>o[1]);inp=`<div class="lbl" style="margin:0 0 4px">Say one of these in Japanese:</div><ul class="say-list">${goods.map(o=>`<li>${esc(o[0].split('|')[2])}</li>`).join('')}</ul><input class="inp" id="cin" style="margin-top:4px" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type romaji or kana, or use the mic"><div class="row" style="margin-top:10px"><button class="pill on" data-act="csend">Send</button><button class="pill red" data-act="cmic">${IC.mic}Speak</button><button class="pill" data-act="copts">Show choices</button></div>`}
  else{if(!CV.ord)CV.ord=shuf(nd.o.map((_,i)=>i));inp=`<div class="opts" style="margin-top:0">${CV.ord.map(i=>{const [jp,ro,en]=nd.o[i][0].split('|');return `<button class="opt" data-act="choose" data-i="${i}"><span class="jpo">${esc(jp)}</span>${S.set.romaji?`<small>${esc(ro)}</small>`:''}${CV.hint?`<small>${esc(en)}</small>`:''}</button>`}).join('')}</div><div class="row" style="margin-top:8px"><button class="pill" data-act="chint">${CV.hint?'Hide':'Show'} English</button><button class="pill" data-act="sayline">${IC.play}Repeat line</button></div>`}
  return `<div class="cvhead"><button class="ib" data-act="go" data-v="talk" aria-label="Back">${IC.back}</button><div style="flex:1"><b>${esc(sc.t)}</b><small>${esc(sc.where)} · ${{guided:'Guided',challenge:'Challenge',voice:'Voice practice'}[S.set.cmode]}</small></div></div>
@@ -800,8 +890,8 @@ function choose(i,v){const nd=CV.sc.nodes[CV.node],o=nd.o[i];const [jp,ro,en]=o[
  render()}
 function finishConv(){CV.end=true;if(S.set.cmode!=='guided')S.chal=(S.chal||0)+1;const sc=Math.round(CV.good/(CV.good+CV.err)*100);const prev=S.conv[CV.sc.id];S.conv[CV.sc.id]={best:Math.max(sc,prev?prev.best:0),n:(prev?prev.n:0)+1};addXP(20+CV.good*4+(S.set.cmode!=='guided'?20:0));save()}
 function matchOpt(cands,speech){const nd=CV.sc.nodes[CV.node];let best=-1,bi=-1;
- nd.o.forEach((o,i)=>{const [jp,ro]=o[0].split('|');cands.forEach(c=>{const r=speech?ratio(sn(c),sn(jp)):ratio(nk(c),nk(ro));if(r>best){best=r;bi=i}})});
- return best>=(speech?0.55:0.75)?bi:-1}
+ nd.o.forEach((o,i)=>{const [jp,ro]=o[0].split('|');cands.forEach(c=>{const r=speech?spScore(c,jp,'',ro):ratio(nk(c),nk(ro));if(r>best){best=r;bi=i}})});
+ return best>=(speech?0.5:0.75)?bi:-1}
 async function voiceConv(){const g=++VGEN,alive=()=>g===VGEN&&view==='conv'&&CV&&!CV.end;let fails=0,quiet=0;
  const nd0=CV.sc.nodes[CV.node];
  if(CV.vstate==='resume'){CV.vstate='listening'}
@@ -820,8 +910,8 @@ async function voiceConv(){const g=++VGEN,alive=()=>g===VGEN&&view==='conv'&&CV&
   fails=0;const g1=nd.o.find(o=>o[1]);CV.log.push({w:'tip',t:'Repeat after me: '+g1[0].split('|')[0],ok:1});render();
   await speakP('Repeat after me.',{lang:'en'});if(!alive())return;await speakP(g1[0].split('|')[0],{slow:true})}}
 function convAttempt(cands,speech){const nd=CV.sc.nodes[CV.node];let best=-1,bi=-1;
- nd.o.forEach((o,i)=>{const [jp,ro]=o[0].split('|');cands.forEach(c=>{const r=speech?ratio(sn(c),sn(jp)):ratio(nk(c),nk(ro));if(r>best){best=r;bi=i}})});
- if(best>=(speech?0.55:0.75))choose(bi);
+ nd.o.forEach((o,i)=>{const [jp,ro]=o[0].split('|');cands.forEach(c=>{const r=speech?spScore(c,jp,'',ro):ratio(nk(c),nk(ro));if(r>best){best=r;bi=i}})});
+ if(best>=(speech?0.5:0.75))choose(bi);
  else{CV.log.push({w:'tip',t:(speech?'Heard “'+cands[0]+'”. ':'')+'That didn\'t match a natural reply. Try again, or tap Show choices.',ok:0});render()}}
 
 /* ================= EVENTS ================= */
@@ -839,8 +929,10 @@ const A={
  cram:()=>{const cs=shuf(Object.values(S.cards).filter(c=>ITEMS[c.id])).slice(0,15);const st=cs.map(cardStep).filter(Boolean).map(s=>{delete s.card;if(s.k==='flash')s.cram=true;return s});if(st.length)play(st,null)},
  next:()=>next(),
  vgo:()=>{if(!CV)return;if(CV.vstate==='ready'||CV.vstate==='paused'||!CV.vstate){if(CV.vstate!=='ready')CV.vstate='resume';voiceConv()}},
+ vdone:()=>{if(VREC&&VREC.stop)VREC.stop()},
  vstop:()=>{stopVoice();if(CV){CV.vstate='paused';render()}},
- audgo:()=>{if(!P)return;P.audStarted=true;const s2=$('#audst');if(s2)s2.textContent='';audTurn()},
+ audgo:()=>{if(!P)return;if(VREC&&P.audStarted&&$('#audmic')&&$('#audmic').classList.contains('live')){VREC.stop&&VREC.stop();return}P.audStarted=true;const s2=$('#audst');if(s2)s2.textContent='';audTurn()},
+ audok:()=>{if(!P||P.done)return;stopVoice();finish(true,'','Counted as correct.');const me=P.i;setTimeout(()=>{if(P&&P.i===me&&P.done)next()},700)},
  audskip:()=>{if(!P||P.done)return;stopVoice();const it=P.steps[P.i].it;say(it.jp);finish(false,esc(it.jp)+`<div class="ro">${esc(clean(it.ro))}</div>`)},
  audrev:()=>{const due=dueCards().filter(c=>c.d==='p');const rest=shuf(Object.values(S.cards).filter(c=>c.d==='p'&&ITEMS[c.id]&&!due.includes(c)));startAudio([...due,...rest].slice(0,15).map(c=>({card:c})),'Review')},
  audunit:d=>{const u=UNITS.find(x=>x.id===d.u);startAudio(shuf(u.items.slice()).slice(0,12),u.t)},
@@ -859,9 +951,10 @@ const A={
  pick:(d,el)=>{if(P.done)return;const st=P.steps[P.i],i=+d.i,ok=i===st.ans;
   document.querySelectorAll('#pbody .opt').forEach((b,j)=>{if(j===st.ans)b.classList.add('right');else if(j===i)b.classList.add('wrong')});
   let ans='';if(st.k==='fill'){$('#pbody .blank').textContent=st.opts[st.ans];const x=sx(st.s);ans=esc(x.jp)+(S.set.romaji?`<div class="ro">${esc(x.ro)}</div>`:'');say(x.jp)}
+  else if(st.k==='pick'){ans=st.after;say(st.sayT)}
   else if(st.k==='kq'){ans=esc(st.c)+' = '+esc(st.r)+(MN[toHira(st.c)]?`<div style="font-weight:400">${esc(MN[toHira(st.c)])}</div>`:'');say(st.c)}
   else{const it=st.it;ans=esc(it.jp)+' — '+esc(it.en)+(S.set.romaji?`<div class="ro">${esc(clean(it.ro))}</div>`:'');say(it.jp)}
-  finish(ok,ok&&st.k!=='fill'?'':ans)},
+  finish(ok,ok&&st.k!=='fill'&&st.k!=='pick'?'':ans)},
  check:()=>{if(P.done)return;const st=P.steps[P.i];
   if(st.k==='type'){const v=($('#ans')||{}).value||'';if(!v.trim())return;const it=st.it;const r=Math.max(ratio(nk(v),nk(it.ro)),ratio(nk(v),nk(it.kana)));const ok=r>=0.85;
    $('#ans').disabled=true;say(it.jp);finish(ok,esc(it.jp)+`<div class="ro">${esc(clean(it.ro))}</div>`,ok&&r<1?'Close — watch the spelling.':'')}
@@ -870,7 +963,7 @@ const A={
  tile:d=>{const st=P.steps[P.i];if(P.done||st.sel.includes(+d.i))return;st.sel.push(+d.i);say(st.tiles[+d.i].jp);$('#pbody').innerHTML=buildHTML(st)},
  untile:d=>{const st=P.steps[P.i];if(P.done)return;st.sel.splice(+d.j,1);$('#pbody').innerHTML=buildHTML(st)},
  mic:(d,el)=>{if(P.done)return;const st=P.steps[P.i],x=st.x,h=$('#heard');el.classList.add('live');h.textContent='Listening…';if(hasTTS)try{speechSynthesis.cancel()}catch(e){}
-  REC=hear(alts=>{el.classList.remove('live');const r=Math.max(...alts.map(a=>Math.max(ratio(sn(a),sn(x.jp)),ratio(sn(a),sn(x.kana)))));const pc=Math.round(r*100);
+  REC=hear(alts=>{el.classList.remove('live');const r=Math.max(...alts.map(a=>spScore(a,x.jp,x.kana,x.ro)));const pc=Math.round(r*100);
    h.textContent='Heard: '+alts[0]+' · '+pc+'% match';if(r>=0.6)finish(true,'',pc+'% match — '+(pc>=90?'native-like.':'clear enough to be understood.'));else h.textContent+=' — try again, slower, copying the rhythm.'},
    e=>{el.classList.remove('live');h.textContent=micMsg(e)})},
  self:()=>{if(!P.done)finish(true,'','Self-checked. Recording yourself and comparing is the next level.')},
@@ -879,6 +972,8 @@ const A={
  frate:d=>{const st=P.steps[P.i],q=+d.q;P.tot++;if(!st.cram)rate(st.c,q);if(q>0){P.ok++;P.xp+=5}else{P.wrong.add(st.it.id);P.steps.splice(Math.min(P.i+4,P.steps.length),0,Object.assign({},st))}save();next()},
  kset:d=>{kset=d.v;render()},
  kquiz:()=>kanaQuiz(),
+ ndrill:()=>numDrill(),
+ cdrill:()=>calDrill(),
  kinfo:d=>{const c=d.c,ch=kset==='hira'?c:toKata(c);const k=S.kana[ch]||{r:0,w:0};say(ch);
   $('#msheet').innerHTML=`<div style="display:flex;gap:18px;align-items:center"><div class="big min" style="font-size:96px;margin:0">${ch}</div><div><div style="font-size:30px;font-weight:900">${K2R[c]}</div><div class="muted">${kset==='hira'?'hiragana':'katakana'} · ${k.r} right / ${k.w} wrong</div></div></div>
   <p class="note">${esc(MN[c]||(DK.includes(c)?(DK.indexOf(c)>=20?'Half-voiced (゜) version of ':'Voiced (゛) version of ')+'かきくけこさしすせそたちつてとはひふへほはひふへほ'[DK.indexOf(c)]+' — the mark changes the consonant.':''))}${kset==='kata'&&MN[c]?` (hiragana ${c} — same sound)`:''}</p>${kset==='kata'?'<p class="muted">Katakana writes foreign words: コーヒー (coffee), アメリカ (America), ゲーム (game).</p>':''}
@@ -908,7 +1003,7 @@ document.addEventListener('input',e=>{if(e.target.id==='rq'){rq=e.target.value;c
 
 const firstB=!S.badges;checkBadges(firstB);save();
 applyTheme();
-window.KD={get P(){return P},get CV(){return CV},get S(){return S},learnedCount};
+window.KD={spScore,n2h,n2k,get P(){return P},get CV(){return CV},get S(){return S},learnedCount};
 render();
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
