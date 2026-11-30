@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Kotoba Dojo">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.json">
+<script src="firebase-config.js"></script>
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -251,6 +252,8 @@ textarea.inp{min-height:110px;font-size:14px;font-family:ui-monospace,monospace}
 .cc .sw{height:64px;border-radius:12px;display:grid;place-items:center;font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:22px;box-shadow:inset 0 0 0 1px rgba(128,128,128,.45);margin-bottom:4px}
 .cc b{font-size:16px}.cc .muted{font-size:12px}.cc small{font-size:11px;color:var(--ind)}.cc .cn{color:var(--mute)}
 .swbig{width:150px;height:150px;border-radius:28px;margin:10px auto;box-shadow:inset 0 0 0 2px rgba(128,128,128,.45)}
+.fl{display:block;font-size:14px;font-weight:700;margin-top:10px}
+.errm{color:var(--red);font-size:14px;min-height:20px;margin:8px 0 0}.okm{color:var(--ok);font-size:14px;min-height:20px;margin:8px 0 0}
 .search{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--line);padding:8px 12px;background:var(--bg);font-size:16px}
 @media (max-width:380px){.hero{grid-template-columns:1fr;justify-items:center}.stats{width:100%}}
 </style>
@@ -444,7 +447,7 @@ const defaults=()=>({cards:{},seen:{},xp:0,streak:0,last:'',hist:{},kana:{},conv
 let S;
 try{S=Object.assign(defaults(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=defaults()}
 S.set=Object.assign(defaults().set,S.set||{});S.quiz=S.quiz||{};S.prof=S.prof||[];S.best=Math.max(S.best||0,S.streak||0);
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{S.mod=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}syncSoon()};
 const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 function addXP(n){if(!n)return;const t=dk(Date.now()),y=dk(Date.now()-DAY);
  if(S.last!==t){S.streak=S.last===y?S.streak+1:1;S.last=t;S.best=Math.max(S.best||0,S.streak);CQ.push({type:'streak',n:S.streak})}
@@ -466,6 +469,50 @@ function applyTheme(){const t=THEMES.find(x=>x.id===S.set.theme)||THEMES[0];cons
  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t.id==='dojo'?'#d93a26':t.bg}
 const themeSheet=()=>`<h2 style="margin-top:0">Theme</h2><p class="muted" style="margin-top:0">Pick the colors you want to study in. It changes instantly and is remembered on this device.</p>${themeGrid()}<button class="cta ghost" data-act="mclose">Done</button>`;
 const themeGrid=()=>`<div class="themes">${THEMES.map(t=>`<button class="th${(S.set.theme||'dojo')===t.id?' on':''}" style="background:${t.bg};color:${t.ink}" data-act="theme" data-v="${t.id}" aria-pressed="${(S.set.theme||'dojo')===t.id}"><span><span class="nm">${t.n}<small>${t.j}</small></span><span class="ds" style="display:block">${t.d}</span></span><span class="sw">${t.sw.map(c=>`<i style="background:${c}"></i>`).join('')}</span></button>`).join('')}</div>`;
+
+/* ================= CLOUD SYNC ================= */
+let FB=null;const SY={user:null,state:window.FB_CONFIG||window.__FBMOCK?'loading':'off',last:0,msg:'',busy:false};let syT=null;
+function streakFromHist(h){let n=0,d=Date.now();if(!h[dk(d)])d-=DAY;while(h[dk(d)]){n++;d-=DAY}return n}
+function mergeS(a,b,bNewer){const o=Object.assign(defaults(),a);const mx=(x,y)=>Math.max(x||0,y||0);
+ o.cards=Object.assign({},a.cards);for(const k in b.cards||{}){const x=o.cards[k],y=b.cards[k];if(!x||(y.t||0)>(x.t||0)||(!y.t&&!x.t&&(y.reps||0)>(x.reps||0)))o.cards[k]=y}
+ o.seen=Object.assign({},b.seen,a.seen);
+ o.hist=Object.assign({},a.hist);for(const k in b.hist||{})o.hist[k]=mx(o.hist[k],b.hist[k]);
+ o.kana=Object.assign({},a.kana);for(const k in b.kana||{}){const x=o.kana[k]||{r:0,w:0},y=b.kana[k];o.kana[k]={r:mx(x.r,y.r),w:mx(x.w,y.w)}}
+ o.conv=Object.assign({},a.conv);for(const k in b.conv||{}){const x=o.conv[k]||{},y=b.conv[k];o.conv[k]={best:mx(x.best,y.best),n:mx(x.n,y.n)}}
+ o.quiz=Object.assign({},a.quiz);for(const k in b.quiz||{}){const x=o.quiz[k]||{},y=b.quiz[k];o.quiz[k]={best:mx(x.best,y.best),last:bNewer?y.last:(x.last!=null?x.last:y.last),n:mx(x.n,y.n)}}
+ const pd={};[...(a.prof||[]),...(b.prof||[])].forEach(x=>pd[x.d]=x);o.prof=Object.values(pd).sort((x,y)=>x.d-y.d);
+ o.badges=Object.assign({},b.badges);for(const k in a.badges||{})o.badges[k]=o.badges[k]?Math.min(o.badges[k],a.badges[k]):a.badges[k];
+ o.xp=mx(a.xp,b.xp);o.revs=mx(a.revs,b.revs);o.chal=mx(a.chal,b.chal);o.early=a.early||b.early;o.night=a.night||b.night;
+ o.set=bNewer?Object.assign({},a.set,b.set):Object.assign({},b.set,a.set);
+ o.streak=streakFromHist(o.hist);const t=dk(Date.now()),y=dk(Date.now()-DAY);o.last=o.hist[t]?t:o.hist[y]?y:(a.last||b.last||'');
+ o.best=Math.max(mx(a.best,b.best),o.streak);o.mod=Date.now();return o}
+function syncSoon(){if(!FB||!SY.user)return;clearTimeout(syT);syT=setTimeout(()=>pushNow(),2500)}
+async function pushNow(){if(!FB||!SY.user||SY.busy)return;clearTimeout(syT);SY.busy=true;try{await FB.put(SY.user.uid,{data:JSON.stringify(S),updated:Date.now(),device:(navigator.userAgent||'').slice(0,80)});SY.last=Date.now();SY.state='ok';SY.msg=''}catch(e){SY.state=navigator.onLine===false?'offline':'error';SY.msg=(e&&(e.code||e.message))||''}SY.busy=false;rsync()}
+async function pullMerge(){if(!FB||!SY.user||P||view==='conv')return;SY.busy=true;SY.state='syncing';rsync();
+ try{const r=await FB.get(SY.user.uid);if(r&&r.data){const R=JSON.parse(r.data);if(R&&R.cards){S=mergeS(S,R,(r.updated||0)>(S.mod||0));S.set=Object.assign(defaults().set,S.set);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}
+  SY.busy=false;await pushNow();applyTheme();render()}catch(e){SY.busy=false;SY.state=navigator.onLine===false?'offline':'error';SY.msg=(e&&(e.code||e.message))||'';rsync()}}
+function rsync(){const el=document.getElementById('syncbox');if(el)el.innerHTML=syncHTML()}
+const ago=t=>{const s2=Math.round((Date.now()-t)/1000);return s2<60?'just now':s2<3600?Math.round(s2/60)+' min ago':Math.round(s2/3600)+' h ago'};
+function syncHTML(){if(SY.state==='off')return `<p class="muted" style="margin:0">Sync hasn't been set up for this copy of the app yet.</p>`;
+ if(SY.state==='loading')return `<p class="muted" style="margin:0">Connecting…</p>`;
+ if(SY.state==='unavailable')return `<p class="muted" style="margin:0">Sync can't connect here. Open the app from its own web address (not inside Claude) and check your internet connection.</p>`;
+ if(!SY.user)return `<p style="margin:0 0 10px">Sign in on each device and your progress follows you: flashcards, streak, badges, quizzes and settings. Progress from both devices is combined, nothing is overwritten.</p><div class="row"><button class="pill on" data-act="acct" data-v="up">Create account</button><button class="pill" data-act="acct" data-v="in">Sign in</button></div>`;
+ const st={ok:'Synced '+(SY.last?ago(SY.last):''),syncing:'Syncing…',offline:'Offline — will sync when you\'re back online',error:'Couldn\'t sync'+(SY.msg?' ('+esc(SY.msg)+')':'')}[SY.state]||'Signed in';
+ return `<p style="margin:0">Signed in as <b>${esc(SY.user.email||'')}</b></p><p class="muted" style="margin:2px 0 10px">${st}</p><div class="row"><button class="pill on" data-act="syncnow">Sync now</button><button class="pill" data-act="signout">Sign out</button><button class="pill red" data-act="delcloud">Delete cloud copy</button></div>`}
+const AUTHMSG={'auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'No account with that email — create one instead.','auth/email-already-in-use':'That email already has an account — sign in instead.','auth/weak-password':'Use at least 6 characters for the password.','auth/invalid-email':'That email address doesn\'t look right.','auth/network-request-failed':'No internet connection. Try again when you\'re online.','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.','auth/operation-not-allowed':'Email sign-in isn\'t turned on in the Firebase project yet.'};
+function acctSheet(mode,msg){return `<h2 style="margin-top:0">${mode==='up'?'Create your sync account':'Sign in to sync'}</h2><p class="muted" style="margin-top:0">Use the same email and password on every device.</p>
+ <form id="acctf" data-mode="${mode}"><label class="fl">Email<input class="inp" id="aem" type="email" autocomplete="email" autocapitalize="off" required style="margin-top:4px"></label><label class="fl">Password${mode==='up'?' (6+ characters)':''}<input class="inp" id="apw" type="password" autocomplete="${mode==='up'?'new-password':'current-password'}" minlength="6" required style="margin-top:4px"></label>
+ <p id="amsg" class="${msg&&msg.ok?'okm':'errm'}">${msg?esc(msg.t):''}</p><button class="cta" type="submit">${mode==='up'?'Create account':'Sign in'}</button></form>
+ <div class="row" style="justify-content:space-between"><button class="pill" data-act="acct" data-v="${mode==='up'?'in':'up'}">${mode==='up'?'I already have an account':'Create an account instead'}</button>${mode==='in'?'<button class="pill" data-act="pwreset">Forgot password?</button>':''}<button class="pill" data-act="mclose">Cancel</button></div>`}
+async function fbLoad(){if(window.__FBMOCK)return window.__FBMOCK;const C=window.FB_CONFIG;if(!C||!C.apiKey)return null;
+ const base='https://www.gstatic.com/firebasejs/10.12.2/';const [A,Au,F]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
+ const app=A.initializeApp(C),auth=Au.getAuth(app),db=F.getFirestore(app);
+ return {onUser:cb=>Au.onAuthStateChanged(auth,u=>cb(u?{uid:u.uid,email:u.email}:null)),signUp:(e,pw)=>Au.createUserWithEmailAndPassword(auth,e,pw),signIn:(e,pw)=>Au.signInWithEmailAndPassword(auth,e,pw),
+  signOut:()=>Au.signOut(auth),reset:e=>Au.sendPasswordResetEmail(auth,e),get:async uid=>{const d=await F.getDoc(F.doc(db,'users',uid));return d.exists()?d.data():null},
+  put:(uid,d)=>F.setDoc(F.doc(db,'users',uid),d),del:uid=>F.deleteDoc(F.doc(db,'users',uid))}}
+function syncInit(){if(SY.state==='off')return;fbLoad().then(fb=>{if(!fb){SY.state='off';rsync();return}FB=fb;SY.state='ok';fb.onUser(u=>{SY.user=u;rsync();if(u)pullMerge()})}).catch(()=>{SY.state='unavailable';rsync()})}
+document.addEventListener('visibilitychange',()=>{if(!FB||!SY.user)return;if(document.hidden)pushNow();else pullMerge()});
+window.addEventListener('online',()=>{if(FB&&SY.user)pullMerge()});
 
 /* ================= STREAKS & BADGES ================= */
 const MILES=[3,7,14,30,50,100,365];
@@ -600,12 +647,12 @@ function ratio(a,b){if(!a.length&&!b.length)return 1;const m=a.length,n=b.length
  for(let i=1;i<=m;i++){const q=[i];for(let j=1;j<=n;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return 1-p[n]/Math.max(m,n)}
 
 /* ================= SRS ================= */
-function rate(c,q){const now=Date.now();S.revs=(S.revs||0)+1;
+function rate(c,q){const now=Date.now();S.revs=(S.revs||0)+1;c.t=now;
  if(q===0){c.reps=0;c.lap=(c.lap||0)+1;c.ivl=0;c.ef=Math.max(1.3,c.ef-0.2);c.due=now+10*6e4;return c}
  if(c.reps===0)c.ivl=[0,1,1,3][q];else if(c.reps===1)c.ivl=[0,2,3,6][q];else c.ivl=Math.max(c.ivl+1,Math.round(c.ivl*[0,1.2,c.ef,c.ef*1.3][q]));
  c.ef=Math.max(1.3,c.ef+[0,-0.15,0,0.15][q]);c.reps++;c.due=now+c.ivl*DAY-36e5;return c}
 const ivlLabel=(c,q)=>{const x=rate(Object.assign({},c),q);return q===0?'10m':x.ivl<30?x.ivl+'d':x.ivl<365?Math.round(x.ivl/30)+'mo':(x.ivl/365).toFixed(1)+'y'};
-function ensureCards(it,wrong){['r','p'].forEach(d=>{const k=it.id+':'+d;if(!S.cards[k])S.cards[k]={id:it.id,d,due:Date.now()+(wrong?10*6e4:DAY-36e5),ivl:wrong?0:1,ef:2.5,reps:wrong?0:1,lap:0}})}
+function ensureCards(it,wrong){['r','p'].forEach(d=>{const k=it.id+':'+d;if(!S.cards[k])S.cards[k]={id:it.id,d,due:Date.now()+(wrong?10*6e4:DAY-36e5),ivl:wrong?0:1,ef:2.5,reps:wrong?0:1,lap:0,t:Date.now()}})}
 const dueCards=()=>Object.values(S.cards).filter(c=>c.due<=Date.now()&&ITEMS[c.id]).sort((a,b)=>a.due-b.due);
 const learnedCount=()=>Object.keys(S.seen).filter(k=>ITEMS[k]).length;
 
@@ -922,7 +969,8 @@ V.method=()=>{const SET=(k,arr,lab)=>`<div class="seg">${arr.map((v,i)=>`<button
  <h2>Install on your phone</h2>
  <p class="note">iPhone (Safari): open the app's web address, tap Share, then Add to Home Screen.</p>
  <p class="note">Android (Chrome): open the address, tap the ⋮ menu, then Install app.</p>
- <h2>Your data</h2><p class="muted" style="margin-top:0">Progress lives on this device only. Back it up by copying it, and paste it to restore on another device.</p>
+ <h2>Sync across devices</h2><div class="card" id="syncbox">${syncHTML()}</div>
+ <h2>Your data</h2><p class="muted" style="margin-top:0">Progress is saved on this device, and in the cloud too when you're signed in to sync. A backup is the manual alternative: copy it, then paste it to restore on another device.</p>
  <div class="row"><button class="pill" data-act="export">Copy backup</button><button class="pill" data-act="import">Restore</button><button class="pill red" data-act="reset">Reset progress</button></div>`};
 V.conv=()=>{const sc=CV.sc,nd=sc.nodes[CV.node];
  const log=CV.log.map((m,i)=>m.w==='nar'?`<div class="nar">${esc(m.t)}</div>`:m.w==='tip'?`<div class="ctip ${m.ok?'ok':'no'}">${esc(m.t)}</div>`:`<button class="b ${m.w}" data-act="rev" data-k="${i}"><div class="jp">${esc(m.jp)}</div>${S.set.romaji?`<div class="r">${esc(m.ro)}</div>`:''}${(m.rev||S.set.eng||m.w==='me')?`<div class="e">${esc(m.en)}</div>`:''}</button>`).join('');
@@ -987,6 +1035,12 @@ const A={
  review:()=>{const st=dueCards().slice(0,50).map(cardStep).filter(Boolean);if(st.length)play(st,null)},
  cram:()=>{const cs=shuf(Object.values(S.cards).filter(c=>ITEMS[c.id])).slice(0,15);const st=cs.map(cardStep).filter(Boolean).map(s=>{delete s.card;if(s.k==='flash')s.cram=true;return s});if(st.length)play(st,null)},
  next:()=>next(),
+ acct:d=>{$('#msheet').innerHTML=acctSheet(d.v);$('#modal').classList.add('on');setTimeout(()=>{const e=$('#aem');if(e)e.focus()},100)},
+ pwreset:async()=>{const e=($('#aem')||{}).value||'';const m=$('#amsg');if(!e.trim()){m.className='errm';m.textContent='Type your email above first.';return}try{await FB.reset(e.trim());m.className='okm';m.textContent='Reset email sent — check your inbox (and spam).'}catch(er){m.className='errm';m.textContent=AUTHMSG[er.code]||'Couldn\'t send the reset email.'}},
+ syncnow:()=>pullMerge(),
+ signout:async()=>{try{await pushNow();await FB.signOut()}catch(e){}SY.user=null;toast('Signed out. Your progress stays on this device.');rsync()},
+ delcloud:()=>{$('#msheet').innerHTML=`<h2 style="margin-top:0">Delete your cloud copy?</h2><p>This deletes the synced copy of your progress from the cloud. Progress on this device stays. Other devices keep their own copy but stop syncing until you sync again.</p><div class="row"><button class="pill red" data-act="dodelcloud">Delete cloud copy</button><button class="pill" data-act="mclose">Cancel</button></div>`;$('#modal').classList.add('on')},
+ dodelcloud:async()=>{try{await FB.del(SY.user.uid);await FB.signOut();SY.user=null;toast('Cloud copy deleted and signed out.')}catch(e){toast('Couldn\'t delete it — check your connection.')}$('#modal').classList.remove('on');rsync()},
  vgo:()=>{if(!CV)return;if(CV.vstate==='ready'||CV.vstate==='paused'||!CV.vstate){if(CV.vstate!=='ready')CV.vstate='resume';voiceConv()}},
  vdone:()=>{if(VREC&&VREC.stop)VREC.stop()},
  vstop:()=>{stopVoice();if(CV){CV.vstate='paused';render()}},
@@ -1062,12 +1116,16 @@ const A={
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=A[el.dataset.act];if(f)f(el.dataset,el,e)});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='ans'){e.preventDefault();P&&P.done?next():A.check()}else if(e.target.id==='cin'){e.preventDefault();A.csend()}});
+document.addEventListener('submit',async e=>{if(e.target.id!=='acctf')return;e.preventDefault();const f=e.target,mode=f.dataset.mode,em=$('#aem').value.trim(),pw=$('#apw').value,m=$('#amsg'),b=f.querySelector('button[type=submit]');
+ if(!FB){m.className='errm';m.textContent='Sync isn\'t available right now.';return}b.disabled=true;m.className='okm';m.textContent=mode==='up'?'Creating your account…':'Signing in…';
+ try{await (mode==='up'?FB.signUp(em,pw):FB.signIn(em,pw));$('#modal').classList.remove('on');toast(mode==='up'?'Account created — your progress is now backed up.':'Signed in — combining your progress…')}catch(er){m.className='errm';m.textContent=AUTHMSG[er&&er.code]||('Something went wrong'+(er&&er.code?' ('+er.code+')':'')+'.');b.disabled=false}});
 document.addEventListener('change',e=>{if(e.target.id==='tph'){TP.h=+e.target.value;render()}else if(e.target.id==='tpm'){TP.m=+e.target.value;render()}});
 document.addEventListener('input',e=>{if(e.target.id==='rq'){rq=e.target.value;const pos=e.target.selectionStart;render();const n=$('#rq');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}});
 
 const firstB=!S.badges;checkBadges(firstB);save();
 applyTheme();
-window.KD={spScore,n2h,n2k,m2h,tRead,get P(){return P},get CV(){return CV},get S(){return S},learnedCount};
+syncInit();
+window.KD={mergeS,get SY(){return SY},spScore,n2h,n2k,m2h,tRead,get P(){return P},get CV(){return CV},get S(){return S},learnedCount};
 render();
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
