@@ -13,8 +13,8 @@ Works on any phone or computer, installs to your home screen, and runs offline.
 - **3 levels, 18 units, 220 phrases:** Beginner (≈ JLPT N5), Intermediate (≈ N4) and Advanced (≈ N3), from survival phrases to keigo and business Japanese
 - **Lessons** with audio, multiple choice, listening, typing, fill-in-the-blank, sentence building, and shadowing with speech recognition
 - **Spaced-repetition flashcards** in both directions (Japanese → English and English → Japanese)
-- **10 simulated conversations** (café, konbini, ramen shop, train station, hotel, pharmacy, job interview and more), each in **Guided** or **Challenge** mode
-- **Kana trainer** for hiragana and katakana, with memory hooks and a drill that targets your weak characters
+- **10 simulated conversations** (café, konbini, ramen shop, train station, hotel, pharmacy, job interview and more) in **Guided**, **Challenge** or hands-free **Voice practice** mode
+- **Reference guide** you can browse anytime, even offline: hiragana, katakana, numbers (0 to 100 million), telling time with a time maker, months, seasons, days of the week, and colors, each with its own drill
 - **Unit quizzes, level quizzes, and a 30-question proficiency test** that estimates your level
 - **Daily streaks, a streak calendar, and 27 achievement badges**
 - **7 color themes:** Dojo, Morning fog, Sakura, Matcha latte, Wisteria, Peach sorbet, and Night sky

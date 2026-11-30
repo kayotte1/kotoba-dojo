@@ -238,6 +238,19 @@ textarea.inp{min-height:110px;font-size:14px;font-family:ui-monospace,monospace}
 .ssn{border-radius:18px;padding:14px;text-align:left;color:#26262c;display:flex;flex-direction:column;gap:1px}
 .ssn .sk{font-size:44px;font-weight:800;line-height:1.1}.ssn b{font-size:18px}.ssn .se{font-weight:700;margin-top:4px}.ssn small{font-size:12px;opacity:.75}
 @media(max-width:380px){.nrow,.nhead{grid-template-columns:2.6em 4em minmax(0,1.3fr) minmax(0,1fr);font-size:14px}.nrow.wide{grid-template-columns:5.2em 3.8em minmax(0,1.2fr) minmax(0,1fr)}.nrow.m,.nhead.m{grid-template-columns:minmax(0,1fr) 4.2em minmax(0,1.1fr)}}
+.tmk{background:var(--card);border-radius:20px;padding:16px}
+.tbig{font-size:clamp(48px,15vw,72px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}.tbig small{font-size:20px;font-weight:700;margin-left:8px;color:var(--mute)}
+.tsel{display:flex;gap:10px;margin-top:12px}.tsel label{flex:1;font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+.tsel select{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-size:18px;font-weight:700;padding:0 10px;color:var(--ink)}
+.tout{display:flex;flex-direction:column;gap:2px;text-align:left;width:100%;background:var(--bg);border-radius:16px;padding:14px;margin-top:6px}
+.tout .min{font-size:30px;font-weight:800;color:var(--red)}.tout b{font-size:22px}.tout .alt{font-size:14px;color:var(--mute)}.tout .alt b{font-size:15px}.tout .pl{display:inline-flex;align-items:center;gap:6px;color:var(--ind);font-weight:700;margin-top:6px}.tout .pl svg{width:18px;height:18px}
+.nrow.pun .rd{color:var(--ind)}
+.gtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.gtabs button{padding:0 6px}
+.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cc{background:var(--card);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:2px;text-align:left}
+.cc .sw{height:64px;border-radius:12px;display:grid;place-items:center;font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:22px;box-shadow:inset 0 0 0 1px rgba(128,128,128,.45);margin-bottom:4px}
+.cc b{font-size:16px}.cc .muted{font-size:12px}.cc small{font-size:11px;color:var(--ind)}.cc .cn{color:var(--mute)}
+.swbig{width:150px;height:150px;border-radius:28px;margin:10px auto;box-shadow:inset 0 0 0 2px rgba(128,128,128,.45)}
 .search{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--line);padding:8px 12px;background:var(--bg);font-size:16px}
 @media (max-width:380px){.hero{grid-template-columns:1fr;justify-items:center}.stats{width:100%}}
 </style>
@@ -570,6 +583,7 @@ function kana2ro(s){s=toHira(s);let o='';for(let i=0;i<s.length;i++){const c=s[i
  if(c==='ー'){const m=o.match(/[aeiou]$/);if(m)o+=m[0];continue}
  if(n&&'ゃゅょ'.includes(n)&&K2R[c]){const b=K2R[c],y=K2R[n];o+=/(sh|ch|j)i$/.test(b)?b.slice(0,-1)+y[1]:b.slice(0,-1)+y;i++;continue}
  if(n&&'ぁぃぅぇぉ'.includes(n)&&K2R[c]){o+=K2R[c].slice(0,-1)+K2R[n];i++;continue}
+ if(c==='ん'&&n&&/^[aiueoy]/.test(K2R[n]||'')){o+="n'";continue}
  if(K2R[c]!==undefined)o+=K2R[c];else if(/[a-z]/i.test(c))o+=c.toLowerCase()}return o}
 function nk(s){s=String(s).toLowerCase();
  s=s.replace(/[぀-ヿ]+/g,m=>kana2ro(m));
@@ -657,7 +671,7 @@ function rs(){const st=P.steps[P.i];P.done=false;st.sel=[];
  else if(st.k==='flash'){const c=st.c;
   h=c.d==='r'?`<div class="lbl">Recall the meaning</div><div class="big min">${esc(it.jp)}</div>${roLine(it.ro)}`:`<div class="lbl">Say it in Japanese — out loud — before revealing</div><div class="mid">${esc(it.en)}</div>`;
   h+=`<div id="back"></div>`;ft=`<button class="cta alt" data-act="reveal">Show answer</button>`;if(c.d==='r')setTimeout(()=>say(it.jp),200)}
- else if(st.k==='pick'){h=`<div class="lbl">${esc(st.lbl)}</div>${st.big?`<div class="big min" style="text-align:center;font-size:clamp(48px,16vw,84px)">${esc(st.big)}</div>`:`<button class="mic" style="background:var(--fill2);color:var(--onfill2)" data-act="say" data-t="${esc(st.sayT)}" aria-label="Play">${IC.play}</button>`}<div class="opts" style="grid-template-columns:${st.opts.some(o=>o.length>6)?'1fr':'1fr 1fr'}">${st.opts.map((o,i)=>`<button class="opt" style="text-align:center;font-size:19px;font-weight:700" data-act="pick" data-i="${i}">${esc(o)}</button>`).join('')}</div>`;if(st.auto)setTimeout(()=>say(st.sayT),250);ft=`<button class="cta ghost" data-act="idk">I don't know</button>`}
+ else if(st.k==='pick'){h=`<div class="lbl">${esc(st.lbl)}</div>${st.sw?`<div class="swbig" style="background:${st.sw}"></div>`:st.big?`<div class="big min" style="text-align:center;font-size:clamp(48px,16vw,84px)">${esc(st.big)}</div>`:`<button class="mic" style="background:var(--fill2);color:var(--onfill2)" data-act="say" data-t="${esc(st.sayT)}" aria-label="Play">${IC.play}</button>`}<div class="opts" style="grid-template-columns:${st.opts.some(o=>o.length>6)?'1fr':'1fr 1fr'}">${st.opts.map((o,i)=>`<button class="opt" style="text-align:center;font-size:19px;font-weight:700" data-act="pick" data-i="${i}">${esc(o)}</button>`).join('')}</div>`;if(st.auto)setTimeout(()=>say(st.sayT),250);ft=`<button class="cta ghost" data-act="idk">I don't know</button>`}
  else if(st.k==='kq'){if(!st.opts){const pool=shuf(KALL.filter(x=>x.r!==st.r).map(x=>x.r).filter((v,i,a)=>a.indexOf(v)===i)).slice(0,3);st.opts=shuf([st.r,...pool]);st.ans=st.opts.indexOf(st.r)}
   h=`<div class="lbl">Read this ${esc(st.set)}</div><div class="big min" style="font-size:96px;text-align:center">${esc(st.c)}</div><div class="opts" style="grid-template-columns:1fr 1fr">${st.opts.map((o,i)=>`<button class="opt" style="text-align:center;font-size:20px;font-weight:700" data-act="pick" data-i="${i}">${esc(o)}</button>`).join('')}</div>`}
  if(P.mode!=='lesson'){h=`<div class="qtag">${esc(P.meta.title)} · ${P.i+1} of ${P.steps.length}${P.mode==='test'?' · '+esc(lvOf(st.lv).t):''}</div>`+h;if(['mc','listen','fill'].includes(st.k))ft+=`<button class="cta ghost" data-act="idk">I don't know</button>`}
@@ -719,7 +733,29 @@ const SEASONS=[['春','はる','Spring','March–May','cherry blossoms (花見)'
 const WEEK=[['Monday','月曜日','げつようび','moon'],['Tuesday','火曜日','かようび','fire'],['Wednesday','水曜日','すいようび','water'],['Thursday','木曜日','もくようび','wood'],['Friday','金曜日','きんようび','gold / metal'],['Saturday','土曜日','どようび','earth'],['Sunday','日曜日','にちようび','sun']];
 const TIMEW=[['季節','きせつ','season'],['今月','こんげつ','this month'],['来月','らいげつ','next month'],['先月','せんげつ','last month'],['今年','ことし','this year'],['来年','らいねん','next year'],['去年','きょねん','last year'],['誕生日','たんじょうび','birthday']];
 const TYPEHOW='Add the Japanese keyboard once — iPhone: Settings → General → Keyboard → Keyboards → Add New Keyboard → Japanese → Romaji. Android (Gboard): Settings → Languages → Add keyboard → Japanese. Then type the romaji (ichi) and it turns into hiragana (いち); tap a suggestion to switch to kanji (一) or a digit (1).';
-function pickSteps(list){return list.map(q=>{const o=shuf([q.a,...shuf(q.d.filter(x=>x!==q.a)).filter((v,i,a)=>a.indexOf(v)===i).slice(0,3)]);return {k:'pick',lbl:q.lbl,big:q.big,sayT:q.say,auto:q.auto,opts:o,ans:o.indexOf(q.a),after:q.after}})}
+const HRS=['れい','いち','に','さん','よ','ご','ろく','しち','はち','く','じゅう','じゅういち','じゅうに','じゅうさん','じゅうよ','じゅうご','じゅうろく','じゅうしち','じゅうはち','じゅうく','にじゅう','にじゅういち','にじゅうに','にじゅうさん'];
+const MIN1=['','いっぷん','にふん','さんぷん','よんぷん','ごふん','ろっぷん','ななふん','はっぷん','きゅうふん'];
+function h2h(h){return HRS[h]+'じ'}
+function m2h(m){if(!m)return '';const t=Math.floor(m/10),o=m%10;if(!o)return (t>1?ONES[t]:'')+'じゅっぷん';return (t?(t>1?ONES[t]:'')+'じゅう':'')+MIN1[o]}
+function tRead(h,m,ap,half){return (ap==='am'?'ごぜん':ap==='pm'?'ごご':'')+h2h(h)+(half&&m===30?'はん':m2h(m))}
+function tRo(h,m,ap,half){return [ap==='am'?'gozen':ap==='pm'?'gogo':'',kana2ro(h2h(h)),half&&m===30?'han':kana2ro(m2h(m))].filter(Boolean).join(' ')}
+function tKanji(h,m,ap,half){return (ap==='am'?'午前':ap==='pm'?'午後':'')+h+'時'+(half&&m===30?'半':m?m+'分':'')}
+let TP={h:3,m:30,ap:''};
+const COLORS=[['赤','あか','red','#d7263d','赤い'],['青','あお','blue','#2a5bd7','青い','Also used for green things: traffic lights (青信号) and fresh greens.'],['黄色','きいろ','yellow','#f2c230','黄色い'],['緑','みどり','green','#3a9a5b',''],['白','しろ','white','#ffffff','白い'],['黒','くろ','black','#1d1d22','黒い'],['茶色','ちゃいろ','brown','#8a5a35','茶色い'],['紫','むらさき','purple','#7d4fb5',''],['ピンク','ピンク','pink','#f49ac1','','Usually katakana. The traditional word is 桃色 (ももいろ, peach color).'],['オレンジ','オレンジ','orange','#f28a2e','','Usually katakana. Traditional: 橙色 (だいだいいろ).'],['グレー','グレー','gray','#9a9aa2','','Katakana is common; also 灰色 (はいいろ, ash color).'],['水色','みずいろ','light blue','#8fd0f0','','Literally "water color".'],['紺色','こんいろ','navy','#1f2f5c',''],['金色','きんいろ','gold','#c9a23a',''],['銀色','ぎんいろ','silver','#c4c8cf','']];
+const lum=h=>{const n=parseInt(h.slice(1),16);return ((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000};
+function colorDrill(){const q=shuf(COLORS.slice()).slice(0,8).map((c,i)=>i%2?{lbl:'Which color is this?',big:'',sw:c[3],say:c[1],a:c[0]+(c[1]!==c[0]?' '+c[1]:''),d:COLORS.map(x=>x[0]+(x[1]!==x[0]?' '+x[1]:'')),after:`${c[0]}${c[1]!==c[0]?' ('+c[1]+')':''} · ${kana2ro(c[1])} = ${c[2]}`}:{lbl:'What does this mean?',big:c[0],say:c[1],auto:1,a:c[2],d:COLORS.map(x=>x[2]),after:`${c[0]}${c[1]!==c[0]?' ('+c[1]+')':''} · ${kana2ro(c[1])} = ${c[2]}`});
+ q.push({lbl:'Which one is an い-adjective?',big:'',say:'あかい',a:'赤い (red)',d:['緑い (green)','紫い (purple)','ピンクい (pink)'],after:'Only 6 colors have an い form: 赤い 青い 黄色い 白い 黒い 茶色い. The rest use の: 緑の車.'});
+ play(pickSteps(q),null)}
+function wrongFun(h,m){const o=m%10;if(!m||o===8||o===0&&m!==10&&m!==30)return tRead(h,m===0?5:m+5);const w=m2h(m).replace('じゅっぷん','じゅうふん').replace('いっぷん','いちふん').replace('ろっぷん','ろくふん').replace('さんぷん','さんふん').replace('よんぷん','よんふん');return w===m2h(m)?h2h(h)+m2h(m).replace('ふん','ぷん'):h2h(h)+w}
+function timeDrill(){const q=[],hs=shuf([1,2,3,4,5,6,7,8,9,10,11,12]);const trapH={4:'よんじ',7:'ななじ',9:'きゅうじ'};
+ hs.slice(0,8).forEach((h,i)=>{const m=[0,5,10,15,20,30,45,1,6,8][Math.floor(Math.random()*10)];const r=tRead(h,m),lbl=h+':'+String(m).padStart(2,'0');
+  const d=[tRead(h%12+1,m),tRead(h,(m+5)%60),(trapH[h]||tRead(h===1?2:h-1,m)).replace(/じ$/,'じ')+(trapH[h]?m2h(m):''),wrongFun(h,m)];
+  if(i%3===2)q.push({lbl:'Listen — what time is it?',big:'',say:r,auto:1,a:lbl,d:[(h%12+1)+':'+String(m).padStart(2,'0'),h+':'+String((m+5)%60).padStart(2,'0'),h+':'+String((m+15)%60).padStart(2,'0')],after:`${lbl} = ${tKanji(h,m)} = ${r} (${tRo(h,m)})`});
+  else q.push({lbl:'How do you say this time?',big:lbl,say:r,a:r,d:d.filter(x=>x!==r),after:`${lbl} = ${tKanji(h,m)} = ${r} (${tRo(h,m)})`})});
+ q.push({lbl:'Half past — the short way',big:'7:30',say:'しちじはん',a:'しちじはん',d:['ななじはん','しちじはんぷん','しちじはんふん'],after:'7:30 = 七時半 = しちじはん (shichiji han)'});
+ q.push({lbl:'Morning or afternoon?',big:'午後',say:'ごご',a:'p.m.',d:['a.m.','noon','midnight'],after:'午後 (ごご, gogo) = p.m. · 午前 (ごぜん, gozen) = a.m.'});
+ play(pickSteps(shuf(q)),null)}
+function pickSteps(list){return list.map(q=>{const o=shuf([q.a,...shuf(q.d.filter(x=>x!==q.a)).filter((v,i,a)=>a.indexOf(v)===i).slice(0,3)]);return {k:'pick',lbl:q.lbl,big:q.big,sw:q.sw,sayT:q.say,auto:q.auto,opts:o,ans:o.indexOf(q.a),after:q.after}})}
 function numDrill(){const ns=shuf([...Array(100)].map((_,i)=>i+1)).slice(0,10),q=[];
  ns.forEach((n,i)=>{const h=n2h(n),near=[n+1,n-1,n+10,n-10,(n%10)*10+Math.floor(n/10),n+2].filter(x=>x>=1&&x<=100&&x!==n);
   if(i%2)q.push({lbl:'Listen — which number?',big:'',say:h,auto:1,a:String(n),d:near.map(String),after:`${n} = ${esc(n2k(n))} = ${h} (${kana2ro(h)})`});
@@ -800,7 +836,7 @@ V.review=()=>{const due=dueCards();const cards=Object.values(S.cards);const lear
  <p class="sub">Every phrase has two cards: Japanese → meaning, and meaning → Japanese. The production card is the one that makes you fluent.</p>
  <h2>Learned (${learnedCount()})</h2><input class="search" id="rq" placeholder="Search Japanese, romaji or English" value="${esc(rq)}">
  ${learned.length?learned.map(it=>{const c=S.cards[it.id+':p'];return `<button class="phr" data-act="say" data-t="${esc(it.jp)}"><span><span class="jp">${esc(it.jp)}</span><small>${esc(clean(it.ro))} · ${esc(it.en)}</small></span><small style="margin-left:auto;flex:none">${c?(c.due<=Date.now()?'due':Math.max(1,Math.round((c.due-Date.now())/DAY))+'d'):''}</small></button>`}).join(''):`<p class="muted">Nothing here yet — start today's session.</p>`}`};
-V.kana=()=>{const tabs=`<div class="tabs">${[['hira','Hiragana'],['kata','Katakana'],['num','Numbers'],['cal','Months']].map(([v,l])=>`<button class="${kset===v?'on':''}" data-act="kset" data-v="${v}">${l}</button>`).join('')}</div>`;
+V.kana=()=>{const tabs=`<div class="tabs gtabs">${[['hira','Hiragana'],['kata','Katakana'],['num','Numbers'],['time','Time'],['cal','Months'],['col','Colors']].map(([v,l])=>`<button class="${kset===v?'on':''}" data-act="kset" data-v="${v}">${l}</button>`).join('')}</div>`;
  const head=`<header class="top"><div><small>Reference guide · free to browse anytime</small><h1>Guide</h1></div></header>${tabs}`;
  const say1=(t)=>`data-act="say" data-t="${esc(t)}"`;
  if(kset==='num'){const row=n=>{const h=n2h(n);return `<button class="nrow" ${say1(h)}><b>${n}</b><span class="min">${n2k(n)}</span><span>${h}</span><span class="muted">${kana2ro(h)}</span></button>`};
@@ -815,6 +851,29 @@ V.kana=()=>{const tabs=`<div class="tabs">${[['hira','Hiragana'],['kata','Kataka
   <h2>Tricky readings</h2>${Object.entries(ALTN).map(([n,t])=>`<p class="note"><b>${n}</b> — ${esc(t)}</p>`).join('')}
   <h2>Hundreds and beyond</h2><p class="muted" style="margin-top:0">Japanese groups big numbers by 万 (10,000), not by thousands: 100,000 is 十万 (ten ten-thousands).</p>
   ${BIGN.map(b=>`<button class="nrow wide" ${say1(b[2])}><b>${b[0].toLocaleString()}</b><span class="min">${b[1]}</span><span>${b[2]}${b[3]?' <em>'+b[3]+'</em>':''}</span><span class="muted">${kana2ro(b[2])}</span></button>`).join('')}`}
+ if(kset==='col'){return head+`<button class="cta alt" data-act="cdrill2">Drill colors</button><p class="sub">Tap any color to hear it.</p>
+  <div class="cgrid">${COLORS.map(c=>`<button class="cc" data-act="say" data-t="${c[1]}"><span class="sw" style="background:${c[3]};color:${lum(c[3])>150?'#1d1d22':'#fff'}">${c[0]}</span><b>${c[1]!==c[0]?c[1]:'&nbsp;'}</b><span class="muted">${kana2ro(c[1])} · ${c[2]}</span>${c[4]?`<small>い form: ${c[4]}</small>`:''}${c[5]?`<small class="cn">${esc(c[5])}</small>`:''}</button>`).join('')}</div>
+  <h2>Using colors in a sentence</h2>
+  <p class="note">Only six colors have an い-adjective form: <b>赤い 青い 黄色い 白い 黒い 茶色い</b>. Put them right before a noun: 赤い車 (あかいくるま, a red car).</p>
+  <p class="note">Every other color is a noun, linked with の: 緑のシャツ (みどりのしゃつ, a green shirt), ピンクのかばん (a pink bag).</p>
+  <p class="note">The noun form works for all colors as a description: 好きな色は青です。 (すきないろはあおです) — My favorite color is blue.</p>
+  ${[['色','いろ','color'],['何色','なにいろ','what color?'],['明るい','あかるい','bright, light'],['暗い','くらい','dark'],['薄い','うすい','pale, light (薄い青 = light blue)'],['濃い','こい','deep, dark (濃い緑 = dark green)']].map(w=>`<button class="nrow m" data-act="say" data-t="${w[1]}"><b>${w[2]}</b><span class="min">${w[0]}</span><span class="rd">${w[1]}<small>${kana2ro(w[1])}</small></span></button>`).join('')}`}
+ if(kset==='time'){const t=TP,r=tRead(t.h,t.m,t.ap),rh=t.m===30?tRead(t.h,t.m,t.ap,1):'';
+  const opt=(n,v,cur)=>`<option value="${v}"${v===cur?' selected':''}>${n}</option>`;
+  return head+`<button class="cta alt" data-act="tdrill">Drill telling time</button><p class="sub">Tap any row to hear it.</p>
+  <h2>Time maker</h2><div class="tmk"><div class="tbig">${t.h}:${String(t.m).padStart(2,'0')}${t.ap?`<small>${t.ap==='am'?'a.m.':'p.m.'}</small>`:''}</div>
+  <div class="tsel"><label>Hour<select id="tph">${[...Array(12)].map((_,i)=>opt(i+1,i+1,t.h)).join('')}</select></label><label>Minute<select id="tpm">${[...Array(60)].map((_,i)=>opt(String(i).padStart(2,'0'),i,t.m)).join('')}</select></label></div>
+  <div class="seg" style="margin:8px 0">${[['','No a.m./p.m.'],['am','a.m. 午前'],['pm','p.m. 午後']].map(([v,l])=>`<button class="${t.ap===v?'on':''}" data-act="tap" data-v="${v}">${l}</button>`).join('')}<button data-act="tnow">Now</button></div>
+  <button class="tout" data-act="say" data-t="${esc(r)}"><span class="min">${esc(tKanji(t.h,t.m,t.ap))}</span><b>${r}</b><span class="muted">${tRo(t.h,t.m,t.ap)}</span>${rh?`<span class="alt">or <b>${rh}</b> (${tRo(t.h,t.m,t.ap,1)}) — 半 = half past</span>`:''}<span class="pl">${IC.play} Play</span></button></div>
+  <h2>Hours</h2><p class="muted" style="margin-top:0">Number + 時 (じ, ji). Watch 4, 7 and 9 — they use different readings than when counting.</p>
+  ${[...Array(12)].map((_,i)=>{const h=i+1,tr={4:'Not よんじ',7:'Not ななじ',9:'Not きゅうじ'}[h];return `<button class="nrow m${tr?' trap':''}" data-act="say" data-t="${h2h(h)}"><b>${h}:00</b><span class="min">${n2k(h)}時</span><span class="rd">${h2h(h)}<small>${kana2ro(h2h(h))}</small></span>${tr?`<em class="tip2">${tr}</em>`:''}</button>`}).join('')}
+  <h2>Minutes</h2><p class="muted" style="margin-top:0">Number + 分, read ふん (fun) or ぷん (pun). Numbers ending in 1, 3, 4, 6, 8 and 10 take ぷん; 1, 6, 8 and 10 also get a small っ.</p>
+  ${[1,2,3,4,5,6,7,8,9,10,15,20,30,40,45,50].map(m=>{const pun=/ぷん$/.test(m2h(m));return `<button class="nrow m${pun?' pun':''}" data-act="say" data-t="${m2h(m)}"><b>${m} min</b><span class="min">${n2k(m)}分</span><span class="rd">${m2h(m)}<small>${kana2ro(m2h(m))}</small></span></button>`}).join('')}
+  <p class="note"><b>Also heard:</b> 8分 as はちふん, and 10分 as じっぷん (the older, textbook-official form). Both are understood.</p>
+  <h2>Time words</h2>${[['午前','ごぜん','a.m. (before noon)'],['午後','ごご','p.m. (after noon)'],['半','はん','half past'],['ちょうど','ちょうど','exactly, on the dot'],['〜ごろ','ごろ','around, about (三時ごろ)'],['〜前','まえ','to, before (五分前 = 5 minutes to)'],['〜過ぎ','すぎ','past, after (三時過ぎ)'],['何時','なんじ','what time?'],['何分','なんぷん','how many minutes?'],['〜時間','じかん','hours, duration (二時間 = 2 hours)'],['朝','あさ','morning'],['昼','ひる','noon, daytime'],['夕方','ゆうがた','late afternoon, evening'],['夜','よる','night']].map(w=>`<button class="nrow m" data-act="say" data-t="${w[1]}"><b>${w[2]}</b><span class="min">${w[0]}</span><span class="rd">${w[1]}<small>${kana2ro(w[1])}</small></span></button>`).join('')}
+  <h2>Examples</h2>${[[3,30,'','1'],[9,15,''],[4,45,''],[7,0,'am'],[2,10,'pm'],[12,5,''],[6,8,'pm']].map(([h,m,ap,half])=>{const rr=tRead(h,m,ap,!!half);return `<button class="nrow m" data-act="say" data-t="${rr}"><b>${h}:${String(m).padStart(2,'0')}${ap?' '+(ap==='am'?'a.m.':'p.m.'):''}</b><span class="min">${tKanji(h,m,ap,!!half)}</span><span class="rd">${rr}<small>${tRo(h,m,ap,!!half)}</small></span></button>`}).join('')}
+  <p class="note"><b>24-hour clock:</b> train timetables and shops often use it: 13時 (じゅうさんじ) = 1 p.m., 18時 (じゅうはちじ) = 6 p.m.</p>
+  <p class="note"><b>Asking the time:</b> 今何時ですか。 (いま なんじ ですか, ima nanji desu ka) — What time is it now?</p>`}
  if(kset==='cal'){return head+`<button class="cta alt" data-act="cdrill">Drill months & seasons</button><p class="sub">Tap any row to hear it.</p>
   <h2>The 12 months</h2><p class="muted" style="margin-top:0">Easy pattern: number + 月 (がつ, gatsu). Modern writing usually uses digits: 1月, 2月… Watch April, July and September.</p>
   <div class="nhead m"><span>Month</span><span>Kanji</span><span>Reading</span></div>
@@ -973,6 +1032,10 @@ const A={
  kset:d=>{kset=d.v;render()},
  kquiz:()=>kanaQuiz(),
  ndrill:()=>numDrill(),
+ tdrill:()=>timeDrill(),
+ cdrill2:()=>colorDrill(),
+ tap:d=>{TP.ap=d.v;render()},
+ tnow:()=>{const n=new Date();let h=n.getHours();TP={h:h%12||12,m:n.getMinutes(),ap:h<12?'am':'pm'};render()},
  cdrill:()=>calDrill(),
  kinfo:d=>{const c=d.c,ch=kset==='hira'?c:toKata(c);const k=S.kana[ch]||{r:0,w:0};say(ch);
   $('#msheet').innerHTML=`<div style="display:flex;gap:18px;align-items:center"><div class="big min" style="font-size:96px;margin:0">${ch}</div><div><div style="font-size:30px;font-weight:900">${K2R[c]}</div><div class="muted">${kset==='hira'?'hiragana':'katakana'} · ${k.r} right / ${k.w} wrong</div></div></div>
@@ -999,11 +1062,12 @@ const A={
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=A[el.dataset.act];if(f)f(el.dataset,el,e)});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='ans'){e.preventDefault();P&&P.done?next():A.check()}else if(e.target.id==='cin'){e.preventDefault();A.csend()}});
+document.addEventListener('change',e=>{if(e.target.id==='tph'){TP.h=+e.target.value;render()}else if(e.target.id==='tpm'){TP.m=+e.target.value;render()}});
 document.addEventListener('input',e=>{if(e.target.id==='rq'){rq=e.target.value;const pos=e.target.selectionStart;render();const n=$('#rq');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}});
 
 const firstB=!S.badges;checkBadges(firstB);save();
 applyTheme();
-window.KD={spScore,n2h,n2k,get P(){return P},get CV(){return CV},get S(){return S},learnedCount};
+window.KD={spScore,n2h,n2k,m2h,tRead,get P(){return P},get CV(){return CV},get S(){return S},learnedCount};
 render();
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
