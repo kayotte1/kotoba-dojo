@@ -46,6 +46,7 @@ h2{font-size:21px;margin:26px 0 10px;font-weight:700}
 .top small{display:block;color:var(--mute);font-size:14px}
 .ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--card)}
 .ib svg{width:22px;height:22px}
+.ib.acct{position:relative}.ib.acct.on::after{content:'';position:absolute;right:7px;top:7px;width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 2px var(--card)}
 .muted{color:var(--mute)}
 .card{background:var(--card);border-radius:18px;padding:16px;margin:10px 0}
 .hero{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:center;background:var(--card);border-radius:22px;padding:18px}
@@ -76,10 +77,12 @@ h2{font-size:21px;margin:26px 0 10px;font-weight:700}
 .link small{display:block;color:var(--mute);font-size:14px}
 .bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:7px}
 .bar i{display:block;height:100%;background:var(--red);border-radius:9px}
+.kbar{position:relative}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:120px;margin-top:8px}
 .week div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:13px;color:var(--mute)}
 .week i{display:block;width:100%;max-width:34px;border-radius:7px 7px 3px 3px;background:var(--ind);min-height:3px}
 .week .t i{background:var(--red)}
+.week b{font-size:12px;font-weight:600}.week em{font-style:normal;font-size:12px;line-height:1}.week .t b,.week .t em{color:var(--red)}.week .f{opacity:.45}
 .phr{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:12px 4px;border-bottom:1px solid var(--line)}
 .phr .jp{font-size:20px;font-weight:700}
 .phr small{display:block;color:var(--mute);font-size:14px}
@@ -449,12 +452,13 @@ try{S=Object.assign(defaults(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catc
 S.set=Object.assign(defaults().set,S.set||{});S.quiz=S.quiz||{};S.prof=S.prof||[];S.best=Math.max(S.best||0,S.streak||0);
 const save=()=>{S.mod=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}syncSoon()};
 const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-function addXP(n){if(!n)return;const t=dk(Date.now()),y=dk(Date.now()-DAY);
+const dayKey=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return dk(d)};
+function addXP(n){if(!n)return;const t=dayKey(0),y=dayKey(-1);
  if(S.last!==t){S.streak=S.last===y?S.streak+1:1;S.last=t;S.best=Math.max(S.best||0,S.streak);CQ.push({type:'streak',n:S.streak})}
  const before=S.hist[t]||0;S.xp+=n;S.hist[t]=before+n;if(before<S.set.goal&&S.hist[t]>=S.set.goal)CQ.push({type:'goal',xp:S.hist[t]});
  const hr=new Date().getHours();if(hr<7)S.early=1;if(hr>=23)S.night=1;
  checkBadges(false);save();setTimeout(showCeleb,450)}
-function liveStreak(){const t=dk(Date.now()),y=dk(Date.now()-DAY);return (S.last===t||S.last===y)?S.streak:0}
+function liveStreak(){const t=dayKey(0),y=dayKey(-1);return (S.last===t||S.last===y)?S.streak:0}
 
 /* ================= THEMES ================= */
 const THEMES=[
@@ -472,7 +476,7 @@ const themeGrid=()=>`<div class="themes">${THEMES.map(t=>`<button class="th${(S.
 
 /* ================= CLOUD SYNC ================= */
 let FB=null;const SY={user:null,state:window.FB_CONFIG||window.__FBMOCK?'loading':'off',last:0,msg:'',busy:false};let syT=null;
-function streakFromHist(h){let n=0,d=Date.now();if(!h[dk(d)])d-=DAY;while(h[dk(d)]){n++;d-=DAY}return n}
+function streakFromHist(h){let n=0,i=h[dayKey(0)]?0:-1;while(h[dayKey(i)]){n++;i--}return n}
 function mergeS(a,b,bNewer){const o=Object.assign(defaults(),a);const mx=(x,y)=>Math.max(x||0,y||0);
  o.cards=Object.assign({},a.cards);for(const k in b.cards||{}){const x=o.cards[k],y=b.cards[k];if(!x||(y.t||0)>(x.t||0)||(!y.t&&!x.t&&(y.reps||0)>(x.reps||0)))o.cards[k]=y}
  o.seen=Object.assign({},b.seen,a.seen);
@@ -484,14 +488,14 @@ function mergeS(a,b,bNewer){const o=Object.assign(defaults(),a);const mx=(x,y)=>
  o.badges=Object.assign({},b.badges);for(const k in a.badges||{})o.badges[k]=o.badges[k]?Math.min(o.badges[k],a.badges[k]):a.badges[k];
  o.xp=mx(a.xp,b.xp);o.revs=mx(a.revs,b.revs);o.chal=mx(a.chal,b.chal);o.early=a.early||b.early;o.night=a.night||b.night;
  o.set=bNewer?Object.assign({},a.set,b.set):Object.assign({},b.set,a.set);
- o.streak=streakFromHist(o.hist);const t=dk(Date.now()),y=dk(Date.now()-DAY);o.last=o.hist[t]?t:o.hist[y]?y:(a.last||b.last||'');
+ o.streak=streakFromHist(o.hist);const t=dayKey(0),y=dayKey(-1);o.last=o.hist[t]?t:o.hist[y]?y:(a.last||b.last||'');
  o.best=Math.max(mx(a.best,b.best),o.streak);o.mod=Date.now();return o}
-function syncSoon(){if(!FB||!SY.user)return;clearTimeout(syT);syT=setTimeout(()=>pushNow(),2500)}
-async function pushNow(){if(!FB||!SY.user||SY.busy)return;clearTimeout(syT);SY.busy=true;try{await FB.put(SY.user.uid,{data:JSON.stringify(S),updated:Date.now(),device:(navigator.userAgent||'').slice(0,80)});SY.last=Date.now();SY.state='ok';SY.msg=''}catch(e){SY.state=navigator.onLine===false?'offline':'error';SY.msg=(e&&(e.code||e.message))||''}SY.busy=false;rsync()}
+function syncSoon(){if(!FB||!SY.user)return;clearTimeout(syT);syT=setTimeout(()=>pushNow(),6000)}
+async function pushNow(force){if(!FB||!SY.user||SY.busy)return;clearTimeout(syT);SY.busy=true;try{let up=S;if(!force){const r=await FB.get(SY.user.uid);if(r&&r.data){const R=JSON.parse(r.data);if(R&&R.cards)up=mergeS(S,R,false)}}await FB.put(SY.user.uid,{data:JSON.stringify(up),updated:Date.now(),device:(navigator.userAgent||'').slice(0,80)});SY.last=Date.now();SY.state='ok';SY.msg=''}catch(e){SY.state=navigator.onLine===false?'offline':'error';SY.msg=(e&&(e.code||e.message))||''}SY.busy=false;rsync()}
 async function pullMerge(){if(!FB||!SY.user||P||view==='conv')return;SY.busy=true;SY.state='syncing';rsync();
  try{const r=await FB.get(SY.user.uid);if(r&&r.data){const R=JSON.parse(r.data);if(R&&R.cards){S=mergeS(S,R,(r.updated||0)>(S.mod||0));S.set=Object.assign(defaults().set,S.set);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}
   SY.busy=false;await pushNow();applyTheme();render()}catch(e){SY.busy=false;SY.state=navigator.onLine===false?'offline':'error';SY.msg=(e&&(e.code||e.message))||'';rsync()}}
-function rsync(){const el=document.getElementById('syncbox');if(el)el.innerHTML=syncHTML()}
+function rsync(){document.querySelectorAll('.syncbox').forEach(el=>el.innerHTML=syncHTML());const a=document.querySelector('.ib.acct');if(a)a.classList.toggle('on',!!SY.user)}
 const ago=t=>{const s2=Math.round((Date.now()-t)/1000);return s2<60?'just now':s2<3600?Math.round(s2/60)+' min ago':Math.round(s2/3600)+' h ago'};
 function syncHTML(){if(SY.state==='off')return `<p class="muted" style="margin:0">Sync hasn't been set up for this copy of the app yet.</p>`;
  if(SY.state==='loading')return `<p class="muted" style="margin:0">Connecting…</p>`;
@@ -510,7 +514,7 @@ async function fbLoad(){if(window.__FBMOCK)return window.__FBMOCK;const C=window
  return {onUser:cb=>Au.onAuthStateChanged(auth,u=>cb(u?{uid:u.uid,email:u.email}:null)),signUp:(e,pw)=>Au.createUserWithEmailAndPassword(auth,e,pw),signIn:(e,pw)=>Au.signInWithEmailAndPassword(auth,e,pw),
   signOut:()=>Au.signOut(auth),reset:e=>Au.sendPasswordResetEmail(auth,e),get:async uid=>{const d=await F.getDoc(F.doc(db,'users',uid));return d.exists()?d.data():null},
   put:(uid,d)=>F.setDoc(F.doc(db,'users',uid),d),del:uid=>F.deleteDoc(F.doc(db,'users',uid))}}
-function syncInit(){if(SY.state==='off')return;fbLoad().then(fb=>{if(!fb){SY.state='off';rsync();return}FB=fb;SY.state='ok';fb.onUser(u=>{SY.user=u;rsync();if(u)pullMerge()})}).catch(()=>{SY.state='unavailable';rsync()})}
+function syncInit(){if(SY.state==='off')return;fbLoad().then(fb=>{if(!fb){SY.state='off';rsync();return}FB=fb;SY.state='ok';fb.onUser(u=>{SY.user=u;rsync();if(!P&&view!=='conv')render();if(u)pullMerge()})}).catch(()=>{SY.state='unavailable';rsync()})}
 document.addEventListener('visibilitychange',()=>{if(!FB||!SY.user)return;if(document.hidden)pushNow();else pullMerge()});
 window.addEventListener('online',()=>{if(FB&&SY.user)pullMerge()});
 
@@ -550,7 +554,7 @@ let CQ=[];
 function nextMile(n){return MILES.find(m=>m>n)||null}
 function checkBadges(silent){S.badges=S.badges||{};const now=Date.now();BADGES.forEach(b=>{if(!S.badges[b.id]){let ok=false;try{ok=b.t()}catch(e){}if(ok){S.badges[b.id]=now;if(!silent)CQ.push({type:'badge',b})}}})}
 function showCeleb(){if(!CQ.length||$('#modal').classList.contains('on')||$('#player').classList.contains('on'))return;const c=CQ.shift();let h='';
- if(c.type==='streak'){const n=c.n,mile=MILES.includes(n),nm=nextMile(n);const days=[...Array(7)].map((_,i)=>{const d=Date.now()-(6-i)*DAY;return `<span><i class="${S.hist[dk(d)]?'on':''}">${S.hist[dk(d)]?'✓':''}</i>${'SMTWTFS'[new Date(d).getDay()]}</span>`}).join('');
+ if(c.type==='streak'){const n=c.n,mile=MILES.includes(n),nm=nextMile(n);const days=[...Array(7)].map((_,i)=>{const k=dayKey(i-6),d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+i-6);return `<span><i class="${S.hist[k]?'on':''}">${S.hist[k]?'✓':''}</i>${'SMTWTFS'[d.getDay()]}</span>`}).join('');
   h=`<div class="cele"><div class="seal min done stamp" style="${String(n).length>2?'font-size:34px':''}">${n}</div><div class="lbl" style="margin:0">連続 ${n} 日</div><h1>${n===1?'Streak started!':n+'-day streak!'}</h1><p>${esc(STREAK_MSG[n]||PRAISE_D[n%PRAISE_D.length])}</p><div class="mini7">${days}</div>${nm?`<p class="muted" style="font-size:14px">${nm-n} more day${nm-n===1?'':'s'} to your ${nm}-day badge</p>`:''}<button class="cta" data-act="mclose">${mile?'I earned it':'続けよう — keep going'}</button></div>`;if(mile&&navigator.vibrate)try{navigator.vibrate([30,60,30])}catch(e){}}
  else if(c.type==='goal')h=`<div class="cele"><div class="seal min done stamp">的</div><div class="lbl" style="margin:0">目標達成</div><h1>Daily goal reached!</h1><p>${c.xp} XP today. Anything more is a bonus — and so is a good night's sleep for consolidating it.</p><button class="cta" data-act="mclose">Nice</button></div>`;
  else{const b=c.b;h=`<div class="cele"><div class="seal min done stamp" style="${b.k.length>1?'font-size:30px':''}">${esc(b.k)}</div><div class="lbl" style="margin:0">Achievement unlocked</div><h1>${esc(b.n)}</h1><p>${esc(b.d)}</p><p class="muted" style="font-size:14px">${Object.keys(S.badges).length} of ${BADGES.length} badges earned</p><button class="cta" data-act="mclose">Awesome</button><button class="cta ghost" data-act="awards">See all badges</button></div>`;if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}}
@@ -563,6 +567,7 @@ const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i
 const clean=s=>String(s).replace(/[〜~]/g,'');
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600)}
 const IC={
+user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
 pal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.9-.7-1.3-.7-2.2 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10.5" cy="7" r="1.3" fill="currentColor"/><circle cx="15" cy="7.5" r="1.3" fill="currentColor"/></svg>',
 play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
 slow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>',
@@ -578,14 +583,17 @@ let sayT=null;
 function say(t,slow,queue){if(!hasTTS||!t)return;try{const ss=speechSynthesis;if(!jaVoice)pickVoice();
  const mk=useV=>{const u=new SpeechSynthesisUtterance(clean(t));u.lang='ja-JP';if(useV&&jaVoice)u.voice=jaVoice;u.rate=(slow?0.62:1)*S.set.rate;u.volume=1;
   u.onerror=e=>{const er=e&&e.error||'';if(er==='interrupted'||er==='canceled')return;if(useV&&jaVoice){try{ss.speak(mk(false))}catch(_){}}else if(er==='not-allowed')toast('Tap Play to hear the audio.');else if(!say.warned){say.warned=1;toast('Audio couldn\'t play ('+er+'). Check that a Japanese voice is installed — see Settings.')}};return u};
- const go=()=>{try{if(ss.paused)ss.resume();ss.speak(mk(true))}catch(_){}};
- if(!queue&&(ss.speaking||ss.pending)){ss.cancel();clearTimeout(sayT);sayT=setTimeout(go,90)}else go()}catch(e){}}
+ let started=false;const go=()=>{try{if(ss.paused)ss.resume();const u=mk(true);u.onstart=()=>{started=true};ss.speak(u)}catch(_){}};
+ if(!queue&&(ss.speaking||ss.pending))ss.cancel();go();
+ clearTimeout(sayT);sayT=setTimeout(()=>{if(!started&&!ss.speaking&&!ss.pending&&!/iPhone|iPad|iPod/.test(navigator.userAgent))go()},400)}catch(e){}}
+let ttsUnlocked=false;const unlockTTS=()=>{if(ttsUnlocked||!hasTTS)return;ttsUnlocked=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}};
+document.addEventListener('touchend',unlockTTS,{once:true,passive:true});document.addEventListener('click',unlockTTS,{once:true});
 function speakP(t,o){o=o||{};return new Promise(res=>{if(!hasTTS||!t){res();return}let done=false;const fin=()=>{if(!done){done=true;res()}};
- try{const ss=speechSynthesis,en=o.lang==='en';ss.cancel();setTimeout(()=>{try{const u=new SpeechSynthesisUtterance(en?t:clean(t));
+ try{const ss=speechSynthesis,en=o.lang==='en';if(ss.speaking||ss.pending)ss.cancel();(f=>f())(()=>{try{const u=new SpeechSynthesisUtterance(en?t:clean(t));
   if(en){u.lang='en-US';const ev=ss.getVoices().find(v=>/^en[-_]US/i.test(v.lang))||ss.getVoices().find(v=>/^en/i.test(v.lang));if(ev)u.voice=ev}
   else{u.lang='ja-JP';if(!jaVoice)pickVoice();if(jaVoice)u.voice=jaVoice}
   u.rate=(o.slow?0.62:1)*(en?1:S.set.rate);u.onend=fin;u.onerror=fin;if(ss.paused)ss.resume();ss.speak(u);
-  setTimeout(fin,1800+t.length*(en?90:260)*(o.slow?1.7:1))}catch(e){fin()}},70)}catch(e){fin()}})}
+  setTimeout(fin,1800+t.length*(en?90:260)*(o.slow?1.7:1))}catch(e){fin()}})}catch(e){fin()}})}
 let VREC=null;
 function listenP(){return new Promise(res=>{setTimeout(()=>{VREC=hear(a=>res({ok:true,alts:a}),e=>res({ok:false,err:e}));if(!VREC&&!SRc)res({ok:false,err:'unsupported'})},/iPhone|iPad|iPod/.test(navigator.userAgent)?650:250)})}
 function stopVoice(){VGEN++;if(VREC){try{VREC.abort()}catch(e){}VREC=null}if(hasTTS)try{speechSynthesis.cancel()}catch(e){}}
@@ -817,30 +825,33 @@ function calDrill(){const q=[],trap={3:'よんがつ',6:'なながつ',8:'きゅ
  [3,6,8].forEach(i=>{if(!q.some(x=>x.big===MONTHS[i][1]||x.big===MONTHS[i][0]))q.push({lbl:'Tricky one!',big:MONTHS[i][1],say:MONTHS[i][2],a:MONTHS[i][2],d:[trap[i],...MONTHS.map(x=>x[2])],after:`${MONTHS[i][1]} = ${MONTHS[i][2]} — ${MONTHS[i][3]}`})});
  shuf(SEASONS.slice()).slice(0,2).forEach(x=>q.push({lbl:'Which season?',big:x[0],say:x[1],a:x[2],d:SEASONS.map(y=>y[2]),after:`${x[0]} = ${x[1]} (${kana2ro(x[1])}) = ${x[2]}`}));
  play(pickSteps(shuf(q)),null)}
-function kanaQuiz(){const set=kset;const pool=[...H].concat([...DK].filter(c=>!'ぢづ'.includes(c)));
- const w=c=>{const k=S.kana[set==='hira'?c:toKata(c)]||{r:0,w:0};return Math.max(.3,1+k.w*3-k.r*.4)};
- const picks=[];const cand=pool.slice();for(let n=0;n<15&&cand.length;n++){let tot=cand.reduce((a,c)=>a+w(c),0),r=Math.random()*tot,i=0;for(;i<cand.length;i++){r-=w(cand[i]);if(r<=0)break}picks.push(cand.splice(Math.min(i,cand.length-1),1)[0])}
- play(picks.map(c=>({k:'kq',c:set==='hira'?c:toKata(c),r:K2R[c],set:set==='hira'?'hiragana':'katakana'})),null)}
-const mastered=c=>{const k=S.kana[c];return k&&k.r>=3&&k.r>k.w*2};
+function kanaQuiz(){const set=kset,cv=c=>set==='hira'?c:toKata(c);const basicDone=[...H].filter(c=>mastered(cv(c))).length;
+ const pool=[...H].concat(basicDone>=35?[...DK].filter(c=>!'ぢづ'.includes(c)):[]);
+ const w=c=>{const k=S.kana[cv(c)];if(!k)return 4;if(mastered(cv(c)))return .2;return Math.max(.6,1.5+k.w*2-k.r*.3)};
+ const picks=[];const cand=pool.slice();for(let n=0;n<20&&cand.length;n++){let tot=cand.reduce((a,c)=>a+w(c),0),r=Math.random()*tot,i=0;for(;i<cand.length;i++){r-=w(cand[i]);if(r<=0)break}picks.push(cand.splice(Math.min(i,cand.length-1),1)[0])}
+ play(picks.map(c=>({k:'kq',c:cv(c),r:K2R[c],set:set==='hira'?'hiragana':'katakana'})),null)}
+const mastered=c=>{const k=S.kana[c];return !!k&&k.r>=2&&k.r>=k.w*2};
+const kanaStat=set=>{const cv=c=>set==='hira'?c:toKata(c),m=[...H].filter(c=>mastered(cv(c))).length,pr=[...H].filter(c=>S.kana[cv(c)]&&S.kana[cv(c)].r>0).length;return {m,pr}};
 
 /* ================= VIEWS ================= */
 let view='home',curUnit=null,CV=null,rq='';
 const V={};
 V.home=()=>{const t=dk(Date.now()),xp=S.hist[t]||0,g=S.set.goal,pct=Math.min(1,xp/g),C=2*Math.PI*64;
  const due=dueCards().length,nn=nextNew(),st=liveStreak();
- const days=[...Array(7)].map((_,i)=>{const d=Date.now()-(6-i)*DAY;return {l:'SMTWTFS'[new Date(d).getDay()],v:S.hist[dk(d)]||0,t:i===6}});const mx=Math.max(g,...days.map(d=>d.v));
+ const ws=S.set.weekStart===1?1:0,td=new Date();td.setHours(12,0,0,0);const off=(td.getDay()-ws+7)%7;const days=[...Array(7)].map((_,i)=>{const d=td.getTime()+(i-off)*DAY,wd=new Date(d).getDay();return {l:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][wd],j:'日月火水木金土'[wd],v:S.hist[dk(d)]||0,t:i===off,f:i>off}});const wk=days.reduce((a,d)=>a+d.v,0);const mx=Math.max(g,...days.map(d=>d.v));
  const conv=SC.find(s=>s.lv===S.set.level&&!S.conv[s.id])||SC.find(s=>!S.conv[s.id])||SC[0];const kh=[...H].filter(mastered).length;
- return `<header class="top"><div><small>${new Date().toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})}</small><h1>今日の稽古</h1><small>Today's training</small><button class="chip" data-act="go" data-v="learn">${lvOf(S.set.level).t} ${lvOf(S.set.level).jp} · ${lvOf(S.set.level).jlpt}</button></div><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="ib" data-act="themes" aria-label="Change theme">${IC.pal}</button><button class="ib" data-act="go" data-v="method" aria-label="Method and settings">${IC.gear}</button></div></header>
+ return `<header class="top"><div><small>${new Date().toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})}</small><h1>今日の稽古</h1><small>Today's training</small><button class="chip" data-act="go" data-v="learn">${lvOf(S.set.level).t} ${lvOf(S.set.level).jp} · ${lvOf(S.set.level).jlpt}</button></div><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="ib acct${SY.user?' on':''}" data-act="account" aria-label="Account and sync">${IC.user}</button><button class="ib" data-act="themes" aria-label="Change theme">${IC.pal}</button><button class="ib" data-act="go" data-v="method" aria-label="Method and settings">${IC.gear}</button></div></header>
  <section class="hero"><div class="ring"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="64" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="75" cy="75" r="64" fill="none" stroke="var(--red)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg><div class="in"><div><b>${xp}</b><small>of ${g} XP</small></div></div></div>
  <div class="stats"><div class="stat"><span>Day streak</span><b>${st}</b></div><div class="stat"><span>Words & phrases</span><b>${learnedCount()}</b></div><div class="stat"><span>Reviews due</span><b style="color:${due?'var(--red)':'inherit'}">${due}</b></div></div></section>
  <button class="cta" data-act="daily">Start today's session</button><p class="sub">${due?Math.min(due,20)+' reviews':'No reviews due'}${nn?' + '+nn.items.length+' new from “'+esc(nn.u.t)+'”':''} · about 10 minutes</p>
+ ${FB&&!SY.user&&!S.set.hideSync?`<div class="link" style="cursor:default"><span class="seal min">雲</span><span style="flex:1"><b>Sync your progress</b><small>Sign in to keep your phone and PC in step.</small><span class="row" style="margin-top:8px"><button class="pill on" data-act="acct" data-v="up">Create account</button><button class="pill" data-act="acct" data-v="in">Sign in</button><button class="pill" data-act="hidesync">Not now</button></span></span></div>`:''}
  <button class="link" data-act="awards"><span class="seal min${S.hist[t]?' done':''}" style="${String(st).length>2?'font-size:18px':''}">${st}</span><span style="flex:1"><b>${st?st+'-day streak':'Start a streak today'}</b><small>${S.hist[t]?'Today done ✓':st?'Study today to keep it alive':'Any session counts'}${nextMile(st)?' · '+(nextMile(st)-st)+' day'+(nextMile(st)-st===1?'':'s')+' to the '+nextMile(st)+'-day badge':''}</small><small>${Object.keys(S.badges||{}).length} of ${BADGES.length} badges earned</small></span><span class="seals">${BADGES.filter(b=>S.badges&&S.badges[b.id]).sort((a,b)=>S.badges[b.id]-S.badges[a.id]).slice(0,2).map(b=>`<span class="seal min done" style="${b.k.length>1?'font-size:13px;letter-spacing:-1px':''}">${esc(b.k)}</span>`).join('')}</span></button>
  ${nn?`<button class="link" data-act="unit" data-u="${nn.u.id}"><span class="seal min">${UNITS.filter(x=>x.lv===nn.u.lv).indexOf(nn.u)+1}</span><span style="flex:1"><b>${esc(nn.u.t)}</b><small>${lvOf(nn.u.lv).t} · ${esc(nn.u.jt)} · ${nn.u.items.filter(i=>S.seen[i.id]).length}/${nn.u.items.length} learned</small><div class="bar"><i style="width:${nn.u.items.filter(i=>S.seen[i.id]).length/nn.u.items.length*100}%"></i></div></span></button>`:''}
  <button class="link" data-act="audrev"><span class="seal min">声</span><span><b>Voice practice</b><small>Hands-free: hear the English, answer out loud in Japanese.</small></span></button>
  <button class="link" data-act="conv" data-id="${conv.id}"><span class="seal min">話</span><span><b>Conversation: ${esc(conv.t)}</b><small>${esc(conv.goal)}</small></span></button>
  ${S.prof.length?'':`<button class="link" data-act="ptest"><span class="seal min">試</span><span><b>Already know some Japanese?</b><small>Take the 30-question proficiency test to find your level.</small></span></button>`}
- <button class="link" data-act="go" data-v="kana"><span class="seal min">あ</span><span style="flex:1"><b>Kana</b><small>${kh}/46 hiragana mastered</small><div class="bar"><i style="width:${kh/46*100}%;background:var(--ind)"></i></div></span></button>
- <h2>This week</h2><div class="week">${days.map(d=>`<div class="${d.t?'t':''}"><span>${d.v||''}</span><i style="height:${d.v/mx*80}%"></i>${d.l}</div>`).join('')}</div>`};
+ <button class="link" data-act="go" data-v="kana"><span class="seal min">あ</span><span style="flex:1"><b>Kana</b><small>Hiragana: ${kh}/46 mastered · ${kanaStat('hira').pr} practiced${kanaStat('kata').pr?` · Katakana: ${kanaStat('kata').m}/46`:''}</small><div class="bar kbar"><i style="width:${kanaStat('hira').pr/46*100}%;background:var(--indt);position:absolute;left:0;top:0;bottom:0"></i><i style="width:${kh/46*100}%;background:var(--ind);position:absolute;left:0;top:0;bottom:0"></i></div></span></button>
+ <h2>This week <small class="muted" style="font-size:14px;font-weight:500">${wk} XP</small></h2><div class="week">${days.map(d=>`<div class="${d.t?'t':''}${d.f?' f':''}"><span>${d.v||''}</span><i style="height:${d.v/mx*80}%"></i><b>${d.l}</b><em class="min">${d.j}</em></div>`).join('')}</div>`};
 V.awards=()=>{const st=liveStreak(),t=dk(Date.now()),doneToday=!!S.hist[t],nm=nextMile(st),prev=[0,...MILES].filter(m=>m<=st).pop();
  const start=new Date();start.setHours(12,0,0,0);start.setDate(start.getDate()-start.getDay()-28);
  const cells=[...Array(35)].map((_,i)=>{const d=new Date(start.getTime()+i*DAY),k=dk(d),fut=d.getTime()>Date.now()+DAY/2;return `<span class="${S.hist[k]?'on':''}${k===t?' today':''}${fut?' fut':''}">${d.getDate()}</span>`}).join('');
@@ -934,7 +945,7 @@ V.kana=()=>{const tabs=`<div class="tabs gtabs">${[['hira','Hiragana'],['kata','
   <p class="note"><b>How to type:</b> ${TYPEHOW.replace('(ichi)','(shigatsu)').replace('(いち)','(しがつ)').replace('(一) or a digit (1)','(四月) or digits (4月)')}</p>`}
  const cv=c=>kset==='hira'?c:toKata(c);const cell=c=>c==='_'?'<span></span>':`<button class="min${mastered(cv(c))?' m':''}" data-act="kinfo" data-c="${c}">${cv(c)}<small>${K2R[c]}</small></button>`;
  return head+`<button class="cta alt" data-act="kquiz">Drill 15 ${kset==='hira'?'hiragana':'katakana'}</button>
- <p class="sub">The drill hunts your weak characters. Green ring = mastered. Tap a character for its sound and memory hook.</p>
+ <p class="sub">${kanaStat(kset).m}/46 mastered · ${kanaStat(kset).pr} practiced. Get a character right twice to master it (a green ring). Each drill focuses on ones you haven't mastered yet. Voiced sounds (が, ぱ…) join the drill once you've mastered 35.</p>
  <div class="kgrid">${GOJ.map(r=>[...r].map(cell).join('')).join('')}</div>
  <h2>Voiced sounds ゛ ゜</h2><p class="note">Two dots voice the consonant: k→g, s→z, t→d, h→b. A small circle turns h into p.</p>
  <div class="kgrid">${DAKR.map(r=>[...r].map(cell).join('')).join('')}</div>`};
@@ -957,6 +968,7 @@ V.method=()=>{const SET=(k,arr,lab)=>`<div class="seg">${arr.map((v,i)=>`<button
  <h2>Theme</h2>${themeGrid()}
  <h2>Settings</h2>
  <div class="set"><span>New items per session</span>${SET('newPer',[4,6,8,10])}</div>
+ <div class="set"><span>Week starts on</span>${SET('weekStart',[0,1],['Sunday','Monday'])}</div>
  <div class="set"><span>Daily goal (XP)</span>${SET('goal',[30,50,100,150])}</div>
  <div class="set"><span>Speech speed</span>${SET('rate',[0.7,0.9,1],['Slow','Normal','Native'])}</div>
  <div class="set"><span>Show romaji</span>${SET('romaji',[true,false],['On','Off'])}</div>
@@ -969,7 +981,7 @@ V.method=()=>{const SET=(k,arr,lab)=>`<div class="seg">${arr.map((v,i)=>`<button
  <h2>Install on your phone</h2>
  <p class="note">iPhone (Safari): open the app's web address, tap Share, then Add to Home Screen.</p>
  <p class="note">Android (Chrome): open the address, tap the ⋮ menu, then Install app.</p>
- <h2>Sync across devices</h2><div class="card" id="syncbox">${syncHTML()}</div>
+ <h2>Sync across devices</h2><div class="card syncbox">${syncHTML()}</div>
  <h2>Your data</h2><p class="muted" style="margin-top:0">Progress is saved on this device, and in the cloud too when you're signed in to sync. A backup is the manual alternative: copy it, then paste it to restore on another device.</p>
  <div class="row"><button class="pill" data-act="export">Copy backup</button><button class="pill" data-act="import">Restore</button><button class="pill red" data-act="reset">Reset progress</button></div>`};
 V.conv=()=>{const sc=CV.sc,nd=sc.nodes[CV.node];
@@ -1038,7 +1050,9 @@ const A={
  acct:d=>{$('#msheet').innerHTML=acctSheet(d.v);$('#modal').classList.add('on');setTimeout(()=>{const e=$('#aem');if(e)e.focus()},100)},
  pwreset:async()=>{const e=($('#aem')||{}).value||'';const m=$('#amsg');if(!e.trim()){m.className='errm';m.textContent='Type your email above first.';return}try{await FB.reset(e.trim());m.className='okm';m.textContent='Reset email sent — check your inbox (and spam).'}catch(er){m.className='errm';m.textContent=AUTHMSG[er.code]||'Couldn\'t send the reset email.'}},
  syncnow:()=>pullMerge(),
- signout:async()=>{try{await pushNow();await FB.signOut()}catch(e){}SY.user=null;toast('Signed out. Your progress stays on this device.');rsync()},
+ account:()=>{$('#msheet').innerHTML=`<h2 style="margin-top:0">Account & sync</h2><div class="syncbox">${syncHTML()}</div><button class="cta ghost" data-act="mclose">Close</button>`;$('#modal').classList.add('on')},
+ hidesync:()=>{S.set.hideSync=true;save();render()},
+ signout:async()=>{try{await pushNow();await FB.signOut()}catch(e){}SY.user=null;$('#modal').classList.remove('on');toast('Signed out. Your progress stays on this device.');rsync();render()},
  delcloud:()=>{$('#msheet').innerHTML=`<h2 style="margin-top:0">Delete your cloud copy?</h2><p>This deletes the synced copy of your progress from the cloud. Progress on this device stays. Other devices keep their own copy but stop syncing until you sync again.</p><div class="row"><button class="pill red" data-act="dodelcloud">Delete cloud copy</button><button class="pill" data-act="mclose">Cancel</button></div>`;$('#modal').classList.add('on')},
  dodelcloud:async()=>{try{await FB.del(SY.user.uid);await FB.signOut();SY.user=null;toast('Cloud copy deleted and signed out.')}catch(e){toast('Couldn\'t delete it — check your connection.')}$('#modal').classList.remove('on');rsync()},
  vgo:()=>{if(!CV)return;if(CV.vstate==='ready'||CV.vstate==='paused'||!CV.vstate){if(CV.vstate!=='ready')CV.vstate='resume';voiceConv()}},
@@ -1111,8 +1125,8 @@ const A={
  copy:()=>{const t=$('#exp');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Copied'),()=>toast('Select the text and copy it manually'))}catch(e){toast('Select the text and copy it manually')}},
  import:()=>{$('#msheet').innerHTML=`<h2 style="margin-top:0">Restore</h2><p class="muted">Paste a backup. This replaces the progress on this device.</p><textarea class="inp" id="imp"></textarea><div class="row" style="margin-top:10px"><button class="pill on" data-act="doimp">Restore</button><button class="pill" data-act="mclose">Cancel</button></div>`;$('#modal').classList.add('on')},
  doimp:()=>{try{const o=JSON.parse($('#imp').value);if(!o||typeof o!=='object'||!o.cards)throw 0;S=Object.assign(defaults(),o);S.set=Object.assign(defaults().set,o.set||{});save();$('#modal').classList.remove('on');toast('Progress restored');applyTheme();render()}catch(e){toast('That doesn\'t look like a valid backup')}},
- reset:()=>{$('#msheet').innerHTML=`<h2 style="margin-top:0">Reset all progress?</h2><p>This erases every card, streak and score on this device. It can't be undone unless you have a backup.</p><div class="row"><button class="pill red" data-act="doreset">Erase everything</button><button class="pill" data-act="mclose">Cancel</button></div>`;$('#modal').classList.add('on')},
- doreset:()=>{S=defaults();save();$('#modal').classList.remove('on');toast('Progress reset');applyTheme();view='home';render()}
+ reset:()=>{$('#msheet').innerHTML=`<h2 style="margin-top:0">Reset all progress?</h2><p>This erases every card, streak and score on this device${SY.user?', and your synced cloud copy too':''}. It can't be undone unless you have a backup.</p><div class="row"><button class="pill red" data-act="doreset">Erase everything</button><button class="pill" data-act="mclose">Cancel</button></div>`;$('#modal').classList.add('on')},
+ doreset:()=>{S=defaults();save();if(FB&&SY.user)pushNow(true);$('#modal').classList.remove('on');toast('Progress reset');applyTheme();view='home';render()}
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=A[el.dataset.act];if(f)f(el.dataset,el,e)});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='ans'){e.preventDefault();P&&P.done?next():A.check()}else if(e.target.id==='cin'){e.preventDefault();A.csend()}});
@@ -1125,7 +1139,7 @@ document.addEventListener('input',e=>{if(e.target.id==='rq'){rq=e.target.value;c
 const firstB=!S.badges;checkBadges(firstB);save();
 applyTheme();
 syncInit();
-window.KD={mergeS,get SY(){return SY},spScore,n2h,n2k,m2h,tRead,get P(){return P},get CV(){return CV},get S(){return S},learnedCount};
+window.KD={acts:()=>Object.keys(A),ITEMS,UNITS,SC,nk,ratio,sn,matchOpt:(c,sp)=>matchOpt(c,sp),get CVset(){return 0},mergeS,get SY(){return SY},spScore,n2h,n2k,m2h,tRead,get P(){return P},get CV(){return CV},get S(){return S},learnedCount};
 render();
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
